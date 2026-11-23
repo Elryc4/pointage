@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Suivi activités">
+<meta name="theme-color" content="#FDF5F8">
+<title>Suivi activités</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{--bg:#FDF5F8;--soft:#FBEAF0;--mid:#F4C0D1;--strong:#D4537E;--t2:#993556;--t1:#72243E;--card:#fff;--ok:#639922;--wait:#EF9F27;--err:#E24B4A}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--t1);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;overscroll-behavior:none;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;overflow:hidden}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.page{flex:1;min-height:0;display:none;flex-direction:column}
+.page.on{display:flex}
+#home{overflow:hidden;padding:8px 16px 10px}
+.scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 16px 28px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--mid);padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+.tab{background:none;border:0;color:var(--t2);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px}
+.tab.on{color:var(--strong);font-weight:600}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit;font-size:16px;color:var(--t1);-webkit-user-select:text;user-select:text}
+svg{display:block}
+.hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
+.hd h1{margin:0;font-size:19px;font-weight:600}
+.hd .dt{font-size:13px;color:var(--t2)}
+.icb{width:40px;height:40px;flex:none;border-radius:50%;border:0;background:var(--soft);color:var(--t2);display:flex;align-items:center;justify-content:center;position:relative}
+.icb.warn{background:#FCEBEB;color:var(--err)}
+.icb.warn::after{content:'';position:absolute;top:3px;right:3px;width:10px;height:10px;border-radius:50%;background:var(--err)}
+.status{padding:7px 12px;border-radius:10px;background:var(--soft);font-size:13px;display:flex;align-items:center;gap:8px;min-height:32px}
+.status.alert{background:#FCEBEB;color:#A32D2D}
+.status .pd{width:8px;height:8px;border-radius:50%;background:var(--strong);flex:none}
+.hb{flex:1;display:flex;flex-direction:column;gap:12px;min-height:0;padding:12px 0 8px}
+.big{flex:1.35;min-height:0;border:0;border-radius:26px;background:var(--mid);color:var(--t1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.big.solo{background:var(--strong);color:#fff}
+.big .lab{font-size:clamp(18px,2.8vh,23px);font-weight:600}
+.big .val{font-size:clamp(30px,6vh,48px);font-weight:600;line-height:1.1;margin-top:4px}
+.big .sub{font-size:13px;opacity:.85}
+.big .sub2{font-size:15px;margin-top:4px}
+.row2{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mb{min-height:0;border-radius:22px;border:1.5px solid var(--mid);background:var(--card);color:var(--t1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px}
+.mb.act{background:var(--strong);border-color:var(--strong);color:#fff}
+.mb .lab{font-size:17px;font-weight:600}
+.mb .val{font-size:clamp(20px,3.6vh,28px);font-weight:600;margin-top:2px}
+.mb .sub{font-size:12px;opacity:.8}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.mini div{background:var(--card);border-radius:12px;padding:6px 2px}
+.mini .l{font-size:11px;color:var(--t2)}
+.mini .v{font-size:14px;font-weight:600}
+#ov{position:fixed;inset:0;background:rgba(45,20,30,.38);display:none;align-items:flex-end;z-index:10}
+#ov.on{display:flex}
+.sh{background:var(--bg);width:100%;max-height:94%;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:24px 24px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
+.sh h3{margin:0 0 6px;font-size:19px;text-align:center}
+.sh .shsub{text-align:center;font-size:13px;color:var(--t2);margin-bottom:6px}
+.tp{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0 2px}
+.tpb{width:80px;height:54px;border-radius:14px;border:1.5px solid var(--mid);background:var(--card);font-size:15px;font-weight:600;color:var(--t2);touch-action:none}
+.tpv{position:relative;font-size:48px;font-weight:600;min-width:150px;text-align:center;border-bottom:2px dashed var(--mid);line-height:1.15}
+.tpv input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px}
+.tpe{text-align:center;color:var(--err);font-size:13px;min-height:18px;margin-top:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{min-height:66px;border-radius:16px;border:1.5px solid var(--mid);background:var(--card);font-size:16px;font-weight:600;padding:8px;color:var(--t1)}
+.opt.big2{min-height:82px;font-size:17px}
+.opt.sel{background:var(--strong);border-color:var(--strong);color:#fff}
+.opt.sug{border:2.5px solid var(--strong)}
+.opt small{display:block;font-weight:400;font-size:12px;opacity:.8;margin-top:2px}
+.go{width:100%;height:58px;border:0;border-radius:16px;background:var(--strong);color:#fff;font-size:18px;font-weight:600;margin-top:14px}
+.go.sec{background:var(--card);color:var(--t1);border:1.5px solid var(--mid);height:50px;font-size:16px}
+.go.danger{background:var(--card);color:var(--err);border:1.5px solid #F7C1C1;height:50px;font-size:16px}
+.cancel{width:100%;height:44px;border:0;background:none;color:var(--t2);font-size:15px;margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--mid);background:var(--card);border-radius:999px;padding:8px 13px;font-size:14px;color:var(--t1)}
+.chip.sel{background:var(--strong);border-color:var(--strong);color:#fff}
+.lbl{font-size:13px;color:var(--t2);margin:14px 0 6px}
+.locmain{width:100%;text-align:left;border-radius:16px;border:1.5px solid var(--mid);background:var(--card);padding:12px 14px;font-size:18px;font-weight:600;color:var(--t1);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.locmain.sel{background:var(--strong);border-color:var(--strong);color:#fff}
+.locmain small{display:block;font-size:12px;font-weight:400;opacity:.8}
+.card{background:var(--card);border-radius:16px;padding:4px 14px;margin-bottom:12px}
+.card.pad{padding:12px 14px}
+.r{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-top:1px solid var(--soft);font-size:15px;gap:8px}
+.card>.r:first-child,.card>.tl:first-child{border-top:0}
+.r.tap{cursor:pointer}
+.r .rt{color:var(--t2);font-size:14px;text-align:right}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.m{background:var(--card);border-radius:14px;padding:10px 12px}
+.m .l{font-size:12px;color:var(--t2)}
+.m .v{font-size:22px;font-weight:600}
+.m .s{font-size:12px;color:var(--t2)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:6px;vertical-align:1px}
+.tl{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;padding:10px 0;border-top:1px solid var(--soft);font-size:15px;align-items:baseline}
+.tl .k,.k{color:var(--t2);font-size:13px}
+.tl.ed{cursor:pointer}
+.tl.ed .lb::after{content:' ›';color:var(--strong)}
+.tl .rt{text-align:right;white-space:nowrap}
+.sec-t{font-size:13px;color:var(--t2);margin:16px 2px 6px;font-weight:600}
+.ptop{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px}
+.ptop h2{margin:0;font-size:19px;text-align:center;flex:1}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:10px 0 8px;background:var(--soft)}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--t2);padding-bottom:10px}
+.leg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+input.f,select.f,textarea.f{width:100%;border:1.5px solid var(--mid);border-radius:12px;padding:11px 12px;background:var(--card);outline:none}
+textarea.f{min-height:70px;resize:vertical}
+.frow{margin-bottom:10px}
+.frow label{display:block;font-size:13px;color:var(--t2);margin-bottom:4px}
+.sw{width:44px;height:44px;border-radius:50%;border:3px solid transparent}
+.sw.sel{border-color:var(--t1)}
+.empty{text-align:center;color:var(--t2);padding:40px 10px;font-size:15px}
+#toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--t1);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;max-width:90%;text-align:center}
+#toast.on{opacity:1}
+.addr{border:1px solid var(--mid);background:var(--card);border-radius:12px;padding:10px 12px;font-size:14px;width:100%;text-align:left;margin-top:6px;color:var(--t1)}
+.note{font-size:12px;color:var(--t2);margin-top:6px}
+#print{display:none}
+@media print{
+ html,body{overflow:visible;height:auto;background:#fff}
+ #app,#ov,#toast{display:none!important}
+ #print{display:block;color:#000;font-size:11px;font-family:Helvetica,Arial,sans-serif}
+ #print h1{font-size:18px;margin:0 0 4px}
+ #print h2{font-size:13px;margin:14px 0 6px}
+ #print table{width:100%;border-collapse:collapse}
+ #print td,#print th{border:1px solid #bbb;padding:3px 5px;text-align:left}
+ #print th{background:#f2f2f2}
+ #print .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+ #print .grid div{border:1px solid #bbb;padding:5px}
+ @page{size:A4;margin:12mm}
+}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="home" class="page on"></div>
+ <div id="recap" class="page scroll"></div>
+ <div id="reglages" class="page scroll"></div>
+ <nav class="tabs">
+  <button class="tab on" data-p="home" onclick="go('home')"><span id="ti-home"></span>Accueil</button>
+  <button class="tab" data-p="recap" onclick="go('recap')"><span id="ti-recap"></span>Récap</button>
+  <button class="tab" data-p="reglages" onclick="go('reglages')"><span id="ti-reg"></span>Réglages</button>
+ </nav>
+</div>
+<div id="ov" onclick="if(event.target===this&&!SHEET_LOCK)closeSheet()"></div>
+<div id="toast"></div>
+<div id="print"></div>
+<input type="file" id="fileIn" accept=".json,application/json" style="display:none" onchange="restoreFile(this)">
+<script>
+'use strict';
+const APP='suivi-activites', VERSION='1.1.0', KEY='suivi-activites:data', CKEY='suivi-activites:communes';
+const HISTORY=[
+ {v:'1.1.0',d:'23/11/2026',notes:['Communes du 76 et du 27 enregistrées dans l\'appli : commune proposée tout de suite, même sans réseau','Section Versions et mises à jour dans les Réglages, avec l\'historique des versions','Bouton Rechercher une mise à jour qui affiche les nouveautés avant d\'installer','Bandeau unique après chaque mise à jour']},
+ {v:'1.0.0',d:'23/11/2026',notes:['Première version : pointage de la journée, pauses, trajets et arrivées','Distance routière automatique avec témoin d\'état','Récap par mois et fiche détaillée par jour, export PDF','Lieux raccourcis, noms suggérés, sauvegarde et restauration']}
+];
+const DEPS=['76','27'];
+const KL={travail:'Lieu de travail',trajet:'Trajet',presta:'Prestation',devis:'RDV devis',equipe:'RDV équipe'};
+const KC={trajet:'#888780',presta:'#1D9E75',devis:'#7F77DD',equipe:'#D85A30',travail:'#B4B2A9'};
+const PT={travail:'Lieu de travail',client:'Client',prospect:'Prospect',autre:'Autre'};
+const THEMES={
+ rose:{nom:'Rose poudré',bg:'#FDF5F8',soft:'#FBEAF0',mid:'#F4C0D1',strong:'#D4537E',t2:'#993556',t1:'#72243E'},
+ ciel:{nom:'Bleu ciel',bg:'#F4F9FD',soft:'#E6F1FB',mid:'#B5D4F4',strong:'#378ADD',t2:'#185FA5',t1:'#0C447C'},
+ sauge:{nom:'Vert sauge',bg:'#F6F9F2',soft:'#EAF3DE',mid:'#C0DD97',strong:'#639922',t2:'#3B6D11',t1:'#27500A'},
+ lavande:{nom:'Lavande',bg:'#F7F6FE',soft:'#EEEDFE',mid:'#CECBF6',strong:'#7F77DD',t2:'#534AB7',t1:'#3C3489'},
+ sable:{nom:'Sable',bg:'#FBF7EF',soft:'#FAEEDA',mid:'#FAC775',strong:'#BA7517',t2:'#854F0B',t1:'#633806'}
+};
+const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+
+/* ---------- icônes ---------- */
+const P={
+ home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
+ cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+ gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+ cloud:'<path d="M7 18a4 4 0 0 1-.6-7.96A6 6 0 0 1 17.9 9 4.5 4.5 0 0 1 17.5 18z"/><path d="M12 17v-6M9.5 13.5L12 11l2.5 2.5"/>',
+ play:'<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/>',
+ stop:'<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/>',
+ pause:'<rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/>',
+ pin:'<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+ arrow:'<path d="M4 12h15M13 6l6 6-6 6"/>',
+ pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+ chev:'<path d="M9 6l6 6-6 6"/>',
+ back:'<path d="M15 6l-6 6 6 6"/>',
+ left:'<path d="M15 6l-6 6 6 6"/>',
+ right:'<path d="M9 6l6 6-6 6"/>',
+ check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>'
+};
+function ic(n,s){s=s||22;return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`}
+const PEN='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="display:inline-block;margin-left:5px;vertical-align:-1px"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
+
+/* ---------- utilitaires ---------- */
+const $=s=>document.querySelector(s);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).padStart(2,'0');
+const minute=t=>Math.floor(t/60000)*60000;
+const dkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const fmtT=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const fmtD=ms=>{ms=Math.max(0,ms||0);const m=Math.round(ms/60000);return Math.floor(m/60)+'h'+pad(m%60)};
+const fmtKm=k=>k==null?'–':Math.round(k).toLocaleString('fr-FR');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
+const dateOf=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const longDate=k=>{const d=dateOf(k);return cap(JOURS[d.getDay()])+' '+d.getDate()+' '+MOIS[d.getMonth()]};
+const shortDay=k=>{const d=dateOf(k);return cap(JOURS[d.getDay()].slice(0,3))+'. '+d.getDate()};
+const monthName=ym=>{const [y,m]=ym.split('-').map(Number);return cap(MOIS[m-1])+' '+y};
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('on'),2600)}
+function dist(a,b){if(!a||!b||a.lat==null||b.lat==null)return Infinity;const R=6371000,r=Math.PI/180;const dLa=(b.lat-a.lat)*r,dLo=(b.lon-a.lon)*r;const x=Math.sin(dLa/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+
+/* ---------- données ---------- */
+function defPlace(id,nom){return {id,nom,type:'travail',typeLibre:'',fixed:true,lat:null,lon:null,adresse:'',commune:'',rayon:null,activite:'travail',contact:'',tel:'',note:'',archive:false}}
+function defDB(){return {app:APP,v:1,settings:{theme:'rose',rayon:200,backupDays:7,lastBackup:null,setupDone:false},places:[defPlace('dom','Domicile'),defPlace('loc','Local')],names:[],days:{},openDay:null}}
+function migrate(d){const b=defDB();d.settings=Object.assign(b.settings,d.settings||{});d.places=d.places||b.places;d.names=d.names||[];d.days=d.days||{};if(d.openDay&&!d.days[d.openDay])d.openDay=null;return d}
+function load(){try{const s=localStorage.getItem(KEY);if(s){const d=JSON.parse(s);if(d&&d.app===APP)return migrate(d)}}catch(e){}return defDB()}
+let DB=load();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast('Mémoire pleine : fais une sauvegarde')}}
+const placeById=id=>DB.places.find(p=>p.id===id);
+
+/* ---------- logique journée ---------- */
+const od=()=>DB.openDay?DB.days[DB.openDay]:null;
+function curSeg(d){d=d||od();if(!d)return null;const s=d.segs[d.segs.length-1];return s&&s.t1==null?s:null}
+function curPause(d){d=d||od();if(!d)return null;const p=d.pauses[d.pauses.length-1];return p&&p.t1==null?p:null}
+function lastEventT(d){let t=d.t0;d.segs.forEach(s=>{t=Math.max(t,s.t0,s.t1||0)});d.pauses.forEach(p=>{t=Math.max(t,p.t0,p.t1||0)});return t}
+const ovl=(a0,a1,b0,b1)=>Math.max(0,Math.min(a1,b1)-Math.max(a0,b0));
+function pauseIn(d,t0,t1,now){let s=0;d.pauses.forEach(p=>s+=ovl(t0,t1,p.t0,p.t1??now));return s}
+function segEnd(d,s,now){return s.t1??(d.t1??now)}
+function segNet(d,s,now){const e=segEnd(d,s,now);return Math.max(0,e-s.t0-pauseIn(d,s.t0,e,now))}
+function locName(l){if(!l)return 'Lieu inconnu';if(l.pnom)return l.pnom;if(l.commune)return l.commune;return 'Position enregistrée'}
+function segLabel(s){
+ if(s.k==='trajet')return locName(s.from)+' vers '+(s.to?locName(s.to):'…');
+ const l=s.loc||{};if(s.k==='travail')return locName(l);
+ const parts=[];if(l.pnom)parts.push(l.pnom);else if(l.commune)parts.push(l.commune);
+ if(s.name&&s.name!==l.pnom)parts.push(s.name);
+ return parts.length?parts.join(' - '):'Position enregistrée';
+}
+function dayStats(d,now){
+ now=now||Date.now();const end=d.t1??now;
+ const st={ampl:end-d.t0,pauses:pauseIn(d,d.t0,end,now),nPause:d.pauses.length,k:{},trajN:0,trajDur:0,trajKm:0,arN:0,arDur:0,arKm:0,travailBy:{},kmWait:0,lieux:{}};
+ Object.keys(KL).forEach(k=>st.k[k]={n:0,dur:0});
+ st.travail=st.ampl-st.pauses;
+ const traj=[];
+ d.segs.forEach(s=>{const net=segNet(d,s,now);const kk=st.k[s.k];if(!kk)return;
+  if(s.k==='travail'&&segEnd(d,s,now)-s.t0<60000)return;
+  kk.n++;kk.dur+=net;
+  if(s.k==='trajet'){traj.push({s,net});if(s.ks==='wait'||s.ks==='pend')st.kmWait++}
+  if(s.k==='travail'){const n=locName(s.loc);st.travailBy[n]=(st.travailBy[n]||0)+net}
+  if(s.k==='presta'||s.k==='devis'||s.k==='equipe'){const n=segLabel(s);st.lieux[n]=(st.lieux[n]||0)+1}
+ });
+ st.trajN=traj.length;traj.forEach(x=>{st.trajDur+=x.net;st.trajKm+=x.s.km||0});
+ traj.slice(1,-1).forEach(x=>{st.arN++;st.arDur+=x.net;st.arKm+=x.s.km||0});
+ return st;
+}
+function gpsLoc(p){if(!p)return {lat:null,lon:null,commune:'',placeId:null,pnom:''};const g=localCommune(p.lat,p.lon);return g?{lat:p.lat,lon:p.lon,commune:g,cg:true,placeId:null,pnom:''}:{lat:p.lat,lon:p.lon,commune:null,placeId:null,pnom:''}}
+function locFromPlace(p){return {lat:p.lat,lon:p.lon,commune:p.commune||'',placeId:p.id,pnom:p.nom}}
+
+/* ---------- communes hors réseau ---------- */
+let COMM=(()=>{try{const c=JSON.parse(localStorage.getItem(CKEY)||'null');if(c&&c.deps)return c}catch(e){}return {deps:{},date:null}})();
+const commCount=()=>DEPS.reduce((a,d)=>a+((COMM.deps[d]||[]).length),0);
+const commReady=()=>DEPS.every(d=>(COMM.deps[d]||[]).length>0);
+let COMM_LOADING=false;
+async function loadCommunes(force){
+ if(COMM_LOADING||(!force&&commReady())||!navigator.onLine)return false;COMM_LOADING=true;
+ try{for(const dep of DEPS){if(!force&&(COMM.deps[dep]||[]).length)continue;
+   const j=await fetchJ(`https://geo.api.gouv.fr/departements/${dep}/communes?fields=nom,centre&format=json`,15000);
+   const list=(j||[]).filter(c=>c.centre&&c.centre.coordinates).map(c=>[c.nom,+c.centre.coordinates[1].toFixed(5),+c.centre.coordinates[0].toFixed(5)]);
+   if(list.length)COMM.deps[dep]=list}
+  COMM.date=Date.now();try{localStorage.setItem(CKEY,JSON.stringify(COMM))}catch(e){}
+  return true}catch(e){return false}finally{COMM_LOADING=false;if(PAGE==='reglages'&&!sheetOpen())renderReg()}
+}
+function localCommunes(lat,lon,n){const out=[];DEPS.forEach(dep=>(COMM.deps[dep]||[]).forEach(c=>{const d=dist({lat,lon},{lat:c[1],lon:c[2]});if(d<15000)out.push({nom:c[0],d})}));
+ out.sort((a,b)=>a.d-b.d);const seen=new Set();return out.filter(x=>!seen.has(x.nom)&&seen.add(x.nom)).slice(0,n||9)}
+const localCommune=(lat,lon)=>{const l=localCommunes(lat,lon,1);return l[0]?l[0].nom:null};
+
+/* ---------- GPS et réseau ---------- */
+let lastPos=null;
+function getPos(){return new Promise(res=>{if(!navigator.geolocation)return res(null);let done=false;const fin=v=>{if(!done){done=true;res(v)}};setTimeout(()=>fin(null),14000);
+ navigator.geolocation.getCurrentPosition(p=>{lastPos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,t:Date.now()};fin(lastPos)},()=>fin(null),{enableHighAccuracy:true,timeout:12000,maximumAge:5000})})}
+function nearPlaces(pos,filter){if(!pos)return [];return DB.places.filter(p=>!p.archive&&p.lat!=null&&(!filter||filter(p))).map(p=>({p,d:dist(pos,p)})).filter(x=>x.d<=(x.p.rayon||DB.settings.rayon)).sort((a,b)=>a.d-b.d).map(x=>x.p)}
+async function fetchJ(url,ms){const c=new AbortController();const to=setTimeout(()=>c.abort(),ms||7000);try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error('http '+r.status);return await r.json()}finally{clearTimeout(to)}}
+async function communeAt(lat,lon){
+ let j=null;try{j=await fetchJ(`https://geo.api.gouv.fr/communes?lat=${lat}&lon=${lon}&fields=nom&format=json`)}catch(e){j=null}
+ if(j&&j[0]&&j[0].nom)return j[0].nom;
+ const n=await fetchJ(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=10&accept-language=fr`,8000);
+ const a=(n&&n.address)||{};return a.city||a.town||a.village||a.municipality||a.county||'';
+}
+async function nearbyCommunes(lat,lon,main){
+ const out=[];const R=3.2;const pts=[];
+ for(let i=0;i<8;i++){const a=i*Math.PI/4;pts.push([lat+R/111*Math.cos(a),lon+R/(111*Math.cos(lat*Math.PI/180))*Math.sin(a)])}
+ const rs=await Promise.allSettled(pts.map(p=>fetchJ(`https://geo.api.gouv.fr/communes?lat=${p[0].toFixed(5)}&lon=${p[1].toFixed(5)}&fields=nom&format=json`,6000)));
+ rs.forEach(r=>{if(r.status==='fulfilled'&&r.value&&r.value[0]){const n=r.value[0].nom;if(n&&n!==main&&!out.includes(n))out.push(n)}});
+ return out;
+}
+async function routeKm(a,b){const j=await fetchJ(`https://router.project-osrm.org/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=false`,10000);if(j&&j.code==='Ok'&&j.routes&&j.routes[0])return j.routes[0].distance/1000;return null}
+async function searchAddr(q){let j;try{j=await fetchJ('https://data.geopf.fr/geocodage/search?limit=6&q='+encodeURIComponent(q))}catch(e){j=await fetchJ('https://api-adresse.data.gouv.fr/search/?limit=6&q='+encodeURIComponent(q))}
+ return ((j&&j.features)||[]).map(f=>({label:f.properties.label,city:f.properties.city||'',lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]}))}
+async function computeKm(s){
+ if(s.ks==='man')return;
+ const a=s.from,b=s.to;
+ if(!a||!b||a.lat==null||b.lat==null){s.ks='err';s.km=null;return}
+ if(dist(a,b)<120){s.km=0;s.ks='ok';return}
+ try{const k=await routeKm(a,b);if(k==null){s.ks='err';s.km=null}else{s.km=k;s.ks='ok'}}catch(e){s.ks='wait'}
+}
+let PENDING=false;
+async function processPending(){
+ if(PENDING||!navigator.onLine)return;loadCommunes();PENDING=true;let ch=false;
+ try{for(const k of Object.keys(DB.days)){const d=DB.days[k];
+  for(const s of d.segs){
+   const locs=s.k==='trajet'?[s.from,s.to]:[s.loc];
+   for(const l of locs){if(l&&l.lat!=null&&(l.commune==null||l.cg)&&!l.placeId){try{const c=await communeAt(l.lat,l.lon);if(c)l.commune=c;else if(l.commune==null)l.commune='';delete l.cg;ch=true}catch(e){}}}
+   if(s.k==='trajet'&&s.t1!=null&&(s.ks==='wait'||s.ks==='pend')){await computeKm(s);ch=true}
+  }}}finally{PENDING=false}
+ if(ch){save();refresh()}
+}
+
+/* ---------- suggestions de noms ---------- */
+function suggestNames(kind,pos,t){
+ const h=new Date(t),dow=h.getDay(),mins=h.getHours()*60+h.getMinutes();
+ return DB.names.filter(n=>n.kind===kind).map(n=>{let sc=0;n.uses.forEach(u=>{
+  let g=pos&&u.lat!=null?Math.exp(-dist(pos,u)/1500):0.25;
+  const ud=new Date(u.t);const dm=Math.abs(ud.getHours()*60+ud.getMinutes()-mins);
+  const ts=Math.exp(-dm/90)*(ud.getDay()===dow?1:0.5);
+  const rec=Math.exp(-((Date.now()-u.t)/864e5)/120);
+  sc+=(g+g*ts*1.5+0.05*ts+0.02)*(0.5+rec)});return {nom:n.nom,sc}}).sort((a,b)=>b.sc-a.sc).map(x=>x.nom);
+}
+function recordName(kind,nom,loc,t){nom=nom.trim();if(!nom)return;let n=DB.names.find(x=>x.kind===kind&&x.nom.toLowerCase()===nom.toLowerCase());
+ if(!n){n={id:uid(),kind,nom,uses:[]};DB.names.push(n)}n.uses.push({t,lat:loc&&loc.lat!=null?+loc.lat.toFixed(5):null,lon:loc&&loc.lon!=null?+loc.lon.toFixed(5):null});if(n.uses.length>80)n.uses=n.uses.slice(-80)}
+
+/* ---------- fenêtres ---------- */
+let SHEET_LOCK=false;
+function sheet(html){const o=$('#ov');o.innerHTML=`<div class="sh">${html}</div>`;o.classList.add('on')}
+function closeSheet(){const o=$('#ov');o.classList.remove('on');o.innerHTML='';TP=null;FL=null;SHEET_LOCK=false;refresh()}
+const sheetOpen=()=>$('#ov').classList.contains('on');
+
+/* sélecteur d'heure */
+let TP=null;
+function tpHtml(t,min){TP={t:minute(t),min:min||0};return `<div class="tp"><button class="tpb" data-d="-5">−5 min</button><label class="tpv"><span id="tpv">${fmtT(TP.t)}</span><input type="time" id="tpi" value="${fmtT(TP.t)}" onchange="tpSet(this.value)"></label><button class="tpb" data-d="5">+5 min</button></div><div class="tpe" id="tpe"></div>`}
+function tpSet(v){if(!v||!TP)return;const [h,m]=v.split(':').map(Number);const n=new Date(TP.t);n.setHours(h,m,0,0);let t=n.getTime();const max=Date.now()+60000;
+ if(t>max&&t-864e5>=TP.min)t-=864e5;else if(t<TP.min&&t+864e5<=max)t+=864e5;TP.t=t;tpUpd()}
+function tpUpd(){if(!TP)return true;const v=$('#tpv'),i=$('#tpi'),e=$('#tpe');if(v)v.textContent=fmtT(TP.t);if(i)i.value=fmtT(TP.t);
+ let err='';if(TP.t<TP.min)err='Pas avant '+fmtT(TP.min)+' (pointage précédent)';else if(TP.t>Date.now()+60000)err='Pas dans le futur';
+ if(e)e.textContent=err;return !err}
+function bindTP(){document.querySelectorAll('.tpb').forEach(b=>{let rep=null,tm=null;const d=+b.dataset.d;
+ const step=()=>{TP.t+=d*60000;tpUpd();if(navigator.vibrate)navigator.vibrate(5)};
+ const stop=()=>{clearTimeout(tm);clearInterval(rep);tm=rep=null};
+ b.addEventListener('pointerdown',e=>{e.preventDefault();step();tm=setTimeout(()=>{rep=setInterval(step,110)},420)});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop))})}
+const tpOk=()=>{const ok=tpUpd();if(!ok&&navigator.vibrate)navigator.vibrate(40);return ok};
+const adjusted=()=>TP&&Math.abs(TP.t-Date.now())>3*60000;
+
+/* ---------- flux de pointage ---------- */
+let FL=null;
+function workPlaces(){return DB.places.filter(p=>p.type==='travail'&&!p.archive)}
+function placeBtns(list,selId,fn,extra){return `<div class="grid2">${list.map(p=>`<button class="opt ${p.id===selId?'sel':''}" data-pid="${p.id}" onclick="${fn}('${p.id}')">${esc(p.nom)}${p.lat==null?'<small>position non définie</small>':''}</button>`).join('')}${extra||''}</div>`}
+function selBtn(id){document.querySelectorAll('[data-pid]').forEach(b=>b.classList.toggle('sel',b.dataset.pid===id))}
+
+/* Début de journée */
+function flowDebut(){
+ const now=Date.now();const wp=workPlaces();FL={place:wp[0]?wp[0].id:'_gps',pos:null};
+ sheet(`<h3>Début de journée</h3>${tpHtml(now,0)}<div class="lbl">Je commence à</div>${placeBtns(wp,FL.place,'flPick',`<button class="opt ${FL.place==='_gps'?'sel':''}" data-pid="_gps" onclick="flPick('_gps')">Ailleurs<small>position GPS</small></button>`)}<button class="go" onclick="okDebut()">Valider</button><button class="cancel" onclick="closeSheet()">Annuler</button>`);
+ bindTP();
+ getPos().then(pos=>{if(!FL)return;FL.pos=pos;const n=nearPlaces(pos,p=>p.type==='travail')[0];if(n&&!FL.touched){FL.place=n.id;selBtn(n.id)}});
+}
+function flPick(id){if(!FL)return;FL.place=id;FL.touched=true;selBtn(id)}
+function okDebut(){
+ if(!tpOk())return;const t=TP.t;let loc;
+ if(FL.place==='_gps'){loc=gpsLoc(FL.pos||lastPos)}
+ else{const p=placeById(FL.place);loc=locFromPlace(p);if(loc.lat==null&&FL.pos&&!adjusted()){loc.lat=FL.pos.lat;loc.lon=FL.pos.lon}}
+ const k=dkey(t);let d=DB.days[k];
+ if(d){const last=lastEventT(d);if(d.t1!=null){d.pauses.push({t0:d.t1,t1:Math.max(t,d.t1),auto:true})}d.t1=null;d.segs.push({id:uid(),k:'travail',t0:Math.max(t,last),t1:null,loc})}
+ else{d=DB.days[k]={date:k,t0:t,t1:null,segs:[{id:uid(),k:'travail',t0:t,t1:null,loc}],pauses:[]}}
+ DB.openDay=k;save();closeSheet();toast('Journée commencée à '+fmtT(t));processPending();
+}
+
+/* Pause / reprise */
+function flowPause(){const d=od();const p=curPause(d);
+ if(p){sheet(`<h3>Reprise</h3><div class="shsub">Pause commencée à ${fmtT(p.t0)}</div>${tpHtml(Date.now(),p.t0)}<button class="go" onclick="okReprise()">Valider</button><button class="cancel" onclick="closeSheet()">Annuler</button>`)}
+ else{sheet(`<h3>Pause</h3>${tpHtml(Date.now(),lastEventT(d))}<button class="go" onclick="okPause()">Valider</button><button class="cancel" onclick="closeSheet()">Annuler</button>`)}
+ bindTP()}
+function okPause(){if(!tpOk())return;od().pauses.push({t0:TP.t,t1:null});save();const t=TP.t;closeSheet();toast('Pause à '+fmtT(t))}
+function okReprise(){if(!tpOk())return;const p=curPause();p.t1=TP.t;save();const t=TP.t;closeSheet();toast('Reprise à '+fmtT(t))}
+
+/* Début trajet */
+function flowTrajet(){
+ const d=od();const c=curSeg(d);const from=c&&c.k!=='trajet'?JSON.parse(JSON.stringify(c.loc||{})):null;
+ FL={from,pos:null};
+ sheet(`<h3>Début trajet</h3>${tpHtml(Date.now(),lastEventT(d))}<div class="lbl">Départ</div><button class="locmain sel" onclick="flowFromList()"><span id="fromLbl">${esc(locName(from))}</span><span style="font-size:13px;font-weight:400">Changer</span></button><button class="go" onclick="okTrajet()">Valider</button><button class="cancel" onclick="closeSheet()">Annuler</button>`);
+ bindTP();getPos().then(p=>{if(FL)FL.pos=p});
+}
+function flowFromList(){
+ const d=od();const seen=new Set();const opts=[];
+ const add=(l,sub)=>{const key=(l.placeId||'')+'|'+locName(l);if(seen.has(key))return;seen.add(key);opts.push({l,sub})};
+ if(FL.from)add(FL.from,'lieu actuel');
+ DB.places.filter(p=>!p.archive).forEach(p=>add(locFromPlace(p),PT[p.type]==='Autre'&&p.typeLibre?p.typeLibre:PT[p.type]));
+ d.segs.slice().reverse().forEach(s=>{if(s.k!=='trajet'&&s.loc)add(s.loc,'aujourd\'hui à '+fmtT(s.t0))});
+ FL.opts=opts;
+ const box=document.createElement('div');box.innerHTML=`<div class="lbl">Choisir le départ</div><div class="card">${opts.map((o,i)=>`<div class="r tap" onclick="pickFrom(${i})"><span>${esc(locName(o.l))}</span><span class="rt">${esc(o.sub||'')}</span></div>`).join('')}<div class="r tap" onclick="pickFrom(-1)"><span>Ma position GPS</span><span class="rt">maintenant</span></div></div>`;
+ const old=document.getElementById('fromBox');if(old)old.remove();box.id='fromBox';
+ const lm=document.querySelector('.sh .locmain');lm.after(box);
+}
+function pickFrom(i){if(i<0){const p=FL.pos||lastPos;FL.from=gpsLoc(p);if(!p)toast('Position GPS indisponible')}else FL.from=JSON.parse(JSON.stringify(FL.opts[i].l));
+ $('#fromLbl').textContent=locName(FL.from);const b=$('#fromBox');if(b)b.remove()}
+function okTrajet(){
+ if(!tpOk())return;const d=od();const t=TP.t;const c=curSeg(d);if(c)c.t1=t;
+ const from=FL.from||{lat:null,lon:null,commune:'',placeId:null,pnom:''};
+ if(from.lat==null&&FL.pos&&!adjusted()){from.lat=FL.pos.lat;from.lon=FL.pos.lon;if(!from.placeId&&!from.commune){const g=localCommune(from.lat,from.lon);if(g){from.commune=g;from.cg=true}else from.commune=null}}
+ d.segs.push({id:uid(),k:'trajet',t0:t,t1:null,from,to:null,km:null,ks:'pend'});
+ save();closeSheet();toast('Trajet commencé à '+fmtT(t));
+}
+
+/* Arrivée */
+function flowArrivee(){
+ const d=od();const tr=curSeg(d);
+ FL={tr,pos:null,posDone:false,commune:undefined,nearby:[],kind:null,loc:null,locSel:null,name:''};
+ renderArr1();
+ getPos().then(async pos=>{if(!FL)return;FL.pos=pos;FL.posDone=true;
+  const fav=nearPlaces(pos)[0];if(fav&&!FL.kind){FL.sugKind=fav.activite;renderArr1(true)}
+  if(pos){const lc=localCommunes(pos.lat,pos.lon,9);if(lc.length){FL.commune=lc[0].nom;FL.cg=true;FL.nearby=lc.slice(1).map(x=>x.nom)}}
+  if(FL.kind)renderArr2();
+  if(pos&&navigator.onLine){let c=null;try{c=await communeAt(pos.lat,pos.lon)}catch(e){}if(!FL)return;
+   if(c){if(FL.locSel==='n:'+c)FL.locSel='c:main';FL.commune=c;FL.cg=false;FL.nearby=(FL.nearby||[]).filter(n=>n!==c)}else if(FL.commune===undefined)FL.commune=null;
+   if(FL.kind)renderArr2();
+   if(!(FL.nearby||[]).length){try{FL.nearby=await nearbyCommunes(pos.lat,pos.lon,FL.commune)}catch(e){}if(FL&&FL.kind)renderArr2()}}
+  else if(FL.commune===undefined)FL.commune=null;
+ });
+}
+function renderArr1(keepTime){
+ const tr=FL.tr;const keep=keepTime&&TP?TP.t:Date.now();const sk=FL.sugKind;
+ const b=(k,lab)=>`<button class="opt big2 ${sk===k?'sug':''}" onclick="arrKind('${k}')">${lab}</button>`;
+ sheet(`<h3>Arrivée</h3><div class="shsub">Trajet depuis ${esc(locName(tr.from))}, parti à ${fmtT(tr.t0)}</div>${tpHtml(keep,tr.t0)}<div class="lbl">Je viens pour</div><div class="grid2">${b('travail','Lieu de travail')}${b('presta','Prestation')}${b('devis','RDV devis')}${b('equipe','RDV équipe')}</div><button class="cancel" onclick="closeSheet()">Annuler</button>`);
+ bindTP();
+}
+function arrKind(k){if(!tpOk())return;FL.t=TP.t;FL.kind=k;FL.name='';FL.locSel=null;renderArr2()}
+function renderArr2(){
+ if(!FL||!FL.kind)return;const k=FL.kind;const t=FL.t;
+ if(k==='travail'){
+  const wp=workPlaces();const near=nearPlaces(FL.pos,p=>p.type==='travail')[0];
+  sheet(`<h3>Lieu de travail</h3><div class="shsub">Arrivée à ${fmtT(t)}</div>${placeBtns(wp,near?near.id:'','arrWork')}<button class="cancel" onclick="FL.kind=null;renderArr1(true);TP.t=FL.t;tpUpd()">Retour</button>`);
+  return;
+ }
+ const favs=nearPlaces(FL.pos,p=>p.type!=='travail');
+ const opts=[];favs.forEach(p=>opts.push({id:'p:'+p.id,lab:p.nom,sub:(p.type==='autre'&&p.typeLibre?p.typeLibre:PT[p.type])+(p.commune?' · '+p.commune:''),loc:()=>locFromPlace(p)}));
+ const pos=FL.pos;
+ if(pos){const cm=FL.commune;const cg=FL.cg;opts.push({id:'c:main',lab:cm?cm:(cm===undefined&&navigator.onLine?'Recherche de la commune…':'Position enregistrée'),sub:cm?(cg?'commune la plus proche'+(navigator.onLine?', vérification…':''):'trouvée par le GPS'):(navigator.onLine?'':'hors réseau, la commune viendra plus tard'),loc:()=>cm&&cg?{lat:pos.lat,lon:pos.lon,commune:cm,cg:true,placeId:null,pnom:''}:{lat:pos.lat,lon:pos.lon,commune:cm?cm:null,placeId:null,pnom:''}})}
+ else if(!FL.posDone)opts.push({id:'c:wait',lab:'Recherche de la position…',sub:'',loc:()=>null});
+ else opts.push({id:'c:none',lab:'Position introuvable',sub:'les km seront à saisir',loc:()=>({lat:null,lon:null,commune:'',placeId:null,pnom:''})});
+ if(FL.locSel&&FL.locSel.startsWith('p:')&&!opts.find(o=>o.id===FL.locSel)){const p=placeById(FL.locSel.slice(2));if(p)opts.unshift({id:'p:'+p.id,lab:p.nom,sub:(p.type==='autre'&&p.typeLibre?p.typeLibre:PT[p.type])+(p.commune?' · '+p.commune:''),loc:()=>locFromPlace(p)})}
+ if(!FL.locSel||!opts.find(o=>o.id===FL.locSel)&&!FL.locSel.startsWith('n:'))FL.locSel=opts[0].id;
+ FL.opts=opts;
+ const nearby=(FL.nearby||[]).slice(0,8);
+ const sugg=suggestNames(k,pos,t);const top=sugg.slice(0,3);
+ const nameVal=FL.name||'';
+ sheet(`<h3>${KL[k]}</h3><div class="shsub">Arrivée à ${fmtT(t)}</div>
+ <div class="lbl">Lieu</div>
+ ${opts.map(o=>`<button class="locmain ${FL.locSel===o.id?'sel':''}" onclick="arrLoc('${o.id}')"><span>${esc(o.lab)}<small>${esc(o.sub)}</small></span>${FL.locSel===o.id?ic('check',22):''}</button>`).join('')}
+ ${nearby.length?`<div class="chips">${nearby.map(n=>`<button class="chip ${FL.locSel==='n:'+n?'sel':''}" onclick="arrLoc('n:'+${JSON.stringify(n).replace(/"/g,'&quot;')})">${esc(n)}</button>`).join('')}</div>`:''}
+ <button class="chip" style="margin-top:8px" onclick="arrAllPlaces()">Autres lieux enregistrés</button><div id="allPl"></div>
+ <div class="lbl">Nom (facultatif)</div>
+ ${top.length?`<div class="grid2" style="margin-bottom:8px">${top.map(n=>`<button class="opt ${nameVal===n?'sel':''}" onclick="arrName(${JSON.stringify(n).replace(/"/g,'&quot;')})">${esc(n)}</button>`).join('')}</div>`:''}
+ <input class="f" id="nmIn" list="nmList" placeholder="Saisir un nom" value="${esc(nameVal)}" oninput="FL.name=this.value" autocomplete="off">
+ <datalist id="nmList">${sugg.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+ <button class="go" onclick="okArrivee()">Valider</button><button class="cancel" onclick="FL.kind=null;renderArr1(true);TP.t=FL.t;tpUpd()">Retour</button>`);
+}
+function arrLoc(id){FL.locSel=id;renderArr2()}
+function arrName(n){FL.name=FL.name===n?'':n;renderArr2()}
+function arrAllPlaces(){const l=DB.places.filter(p=>!p.archive&&p.type!=='travail');const b=$('#allPl');
+ b.innerHTML=l.length?`<div class="card" style="margin-top:8px">${l.map(p=>`<div class="r tap" onclick="arrLoc('p:${p.id}');"><span>${esc(p.nom)}</span><span class="rt">${esc(p.commune||'')}</span></div>`).join('')}</div>`:'<div class="note">Aucun lieu client ou prospect enregistré. Ajoute-les dans Réglages.</div>'}
+function arrWork(id){FL.locSel='p:'+id;finishArrival(locFromPlace(placeById(id)))}
+function okArrivee(){
+ const sel=FL.locSel;let loc=null;
+ if(sel.startsWith('p:')){loc=locFromPlace(placeById(sel.slice(2)))}
+ else if(sel.startsWith('n:')){const p=FL.pos;loc={lat:p?p.lat:null,lon:p?p.lon:null,commune:sel.slice(2),placeId:null,pnom:''}}
+ else{const o=FL.opts.find(o=>o.id===sel);loc=o?o.loc():null}
+ if(!loc){toast('Position en cours de recherche, patiente un instant');return}
+ finishArrival(loc);
+}
+function finishArrival(loc){
+ const d=od();const tr=FL.tr;const t=FL.t;const k=FL.kind;const name=(FL.name||'').trim();
+ if(loc.lat==null&&loc.placeId&&FL.pos&&Math.abs(t-Date.now())<3*60000){loc.lat=FL.pos.lat;loc.lon=FL.pos.lon}
+ tr.t1=t;tr.to=loc;tr.ks='pend';
+ d.segs.push({id:uid(),k,t0:t,t1:null,loc,name});
+ if(name)recordName(k,name,loc.lat!=null?loc:FL.pos,t);
+ save();closeSheet();toast(KL[k]+' à '+fmtT(t));
+ computeKm(tr).then(()=>{save();refresh();processPending()});
+}
+
+/* Fin de journée */
+function flowFin(){
+ const d=od();const c=curSeg(d);const stale=DB.openDay!==dkey(Date.now());const last=lastEventT(d);
+ const def=stale?last:Date.now();
+ FL={inTraj:c&&c.k==='trajet',place:null,pos:null};
+ let extra='';
+ if(FL.inTraj){const wp=workPlaces();FL.place=wp[0]?wp[0].id:'_gps';extra=`<div class="lbl">Arrivée à</div>${placeBtns(wp,FL.place,'flPick',`<button class="opt" data-pid="_gps" onclick="flPick('_gps')">Ailleurs<small>position GPS</small></button>`)}`;
+  getPos().then(pos=>{if(!FL)return;FL.pos=pos;const n=nearPlaces(pos,p=>p.type==='travail')[0];if(n&&!FL.touched){FL.place=n.id;selBtn(n.id)}})}
+ sheet(`<h3>Fin de journée</h3>${stale?`<div class="shsub" style="color:var(--err)">Journée du ${longDate(DB.openDay).toLowerCase()} non clôturée. Dernier pointage à ${fmtT(last)}.</div>`:''}${tpHtml(def,last)}${extra}<button class="go" onclick="okFin()">Terminer la journée</button><button class="cancel" onclick="closeSheet()">Annuler</button>`);
+ bindTP();
+}
+function okFin(){
+ if(!tpOk())return;const d=od();const t=TP.t;const p=curPause(d);if(p)p.t1=Math.max(t,p.t0);
+ const c=curSeg(d);let tr=null;
+ if(c){c.t1=t;if(c.k==='trajet'){tr=c;let loc;if(FL.place==='_gps'){loc=gpsLoc(FL.pos||lastPos)}else loc=locFromPlace(placeById(FL.place));c.to=loc;c.ks='pend'}}
+ d.t1=t;DB.openDay=null;save();closeSheet();const st=dayStats(d);toast('Journée terminée : '+fmtD(st.travail)+' de travail');
+ if(tr)computeKm(tr).then(()=>{save();refresh();processPending()});
+}
+
+/* ---------- accueil ---------- */
+let PAGE='home';
+function backupLate(){const s=DB.settings;const has=Object.keys(DB.days).length>0;if(!has)return false;if(!s.lastBackup)return true;return Date.now()-s.lastBackup>s.backupDays*864e5}
+function renderHome(){
+ const d=od();const now=Date.now();const today=dkey(now);
+ const head=`<div class="hd"><div><h1>Suivi activités</h1><div class="dt">${longDate(today)}</div></div><button class="icb ${backupLate()?'warn':''}" onclick="flowBackup()" aria-label="Sauvegarde">${ic('cloud',20)}</button></div>`;
+ if(!d){
+  const keys=Object.keys(DB.days).sort();const lk=keys[keys.length-1];let lastLine='Aucune journée enregistrée pour le moment';
+  if(lk){const ld=DB.days[lk];const st=dayStats(ld);lastLine=`Dernière journée : ${longDate(lk).toLowerCase()}, ${fmtD(st.travail)} de travail, ${fmtKm(st.trajKm)} km`}
+  $('#home').innerHTML=head+`<div class="status">${esc(lastLine)}</div><div class="hb"><button class="big solo" onclick="flowDebut()">${ic('play',38)}<span class="lab" style="margin-top:8px">Début de journée</span><span class="sub">${fmtT(now)}</span></button></div>`;
+  return;
+ }
+ const st=dayStats(d,now);const c=curSeg(d);const p=curPause(d);const stale=DB.openDay!==today;
+ let status;
+ if(stale)status=`<div class="status alert"><span class="pd" style="background:var(--err)"></span>Journée du ${longDate(DB.openDay).toLowerCase()} non clôturée</div>`;
+ else if(p)status=`<div class="status"><span class="pd"></span>Pause depuis ${fmtT(p.t0)}</div>`;
+ else if(c&&c.k==='trajet')status=`<div class="status"><span class="pd"></span>Trajet en cours depuis ${fmtT(c.t0)}, départ ${esc(locName(c.from))}</div>`;
+ else if(c)status=`<div class="status"><span class="pd"></span>${KL[c.k]} depuis ${fmtT(c.t0)} · ${esc(segLabel(c))}</div>`;
+ else status=`<div class="status">Journée en cours</div>`;
+ const inTraj=c&&c.k==='trajet';
+ const trajBtn=inTraj?`<button class="mb act" onclick="flowArrivee()">${ic('pin',26)}<span class="lab">Arrivée</span><span class="val">${fmtD(segNet(d,c,now))}</span><span class="sub">trajet en cours</span></button>`
+  :`<button class="mb" onclick="flowTrajet()">${ic('arrow',26)}<span class="lab">Début trajet</span><span class="val">${st.trajN}</span><span class="sub">${st.trajN>1?'trajets':'trajet'} · ${fmtKm(st.trajKm)} km</span></button>`;
+ const pauseBtn=p?`<button class="mb act" onclick="flowPause()">${ic('play',26)}<span class="lab">Reprise</span><span class="val">${fmtD(now-p.t0)}</span><span class="sub">pause en cours</span></button>`
+  :`<button class="mb" onclick="flowPause()">${ic('pause',26)}<span class="lab">Pause</span><span class="val">${fmtD(st.pauses)}</span><span class="sub">aujourd'hui</span></button>`;
+ $('#home').innerHTML=head+status+`<div class="hb">
+ <button class="big" onclick="flowFin()">${ic('stop',30)}<span class="lab">Fin de journée</span><span class="val">${fmtD(st.ampl)}</span><span class="sub">amplitude depuis ${fmtT(d.t0)}</span><span class="sub2">Travail ${fmtD(st.travail)}</span></button>
+ <div class="row2">${pauseBtn}${trajBtn}</div>
+ <div class="mini"><div><div class="l">Trajets</div><div class="v">${st.trajN} · ${fmtKm(st.trajKm)} km</div></div><div><div class="l">Prestas</div><div class="v">${st.k.presta.n} · ${fmtD(st.k.presta.dur)}</div></div><div><div class="l">Devis / équipe</div><div class="v">${st.k.devis.n} / ${st.k.equipe.n}</div></div></div>
+ </div>`;
+}
+
+/* ---------- récap ---------- */
+const RC={view:'months',ym:null,dk:null,edit:false,expT:false};
+function monthKeys(){const s=new Set(Object.keys(DB.days).map(k=>k.slice(0,7)));return [...s].sort().reverse()}
+function monthStats(ym){const now=Date.now();const keys=Object.keys(DB.days).filter(k=>k.startsWith(ym)).sort();
+ const M={keys,jours:keys.length,ampl:0,travail:0,pauses:0,trajN:0,trajDur:0,trajKm:0,arN:0,arDur:0,arKm:0,k:{},travailBy:{},lieux:{},kmWait:0,days:[]};
+ Object.keys(KL).forEach(k=>M.k[k]={n:0,dur:0});
+ keys.forEach(k=>{const d=DB.days[k];const st=dayStats(d,now);M.days.push({k,d,st});
+  ['ampl','travail','pauses','trajN','trajDur','trajKm','arN','arDur','arKm','kmWait'].forEach(f=>M[f]+=st[f]);
+  Object.keys(KL).forEach(x=>{M.k[x].n+=st.k[x].n;M.k[x].dur+=st.k[x].dur});
+  Object.entries(st.travailBy).forEach(([n,v])=>M.travailBy[n]=(M.travailBy[n]||0)+v);
+  Object.entries(st.lieux).forEach(([n,v])=>M.lieux[n]=(M.lieux[n]||0)+v)});
+ return M}
+function renderRecap(){
+ const el=$('#recap');
+ if(RC.view==='months'){
+  const ms=monthKeys();
+  if(!ms.length){el.innerHTML=`<div class="ptop"><h2>Récap</h2></div><div class="empty">Aucune journée enregistrée.<br>Les mois apparaîtront ici dès le premier pointage.</div>`;return}
+  el.innerHTML=`<div class="ptop"><h2>Récap</h2></div><div class="card">${ms.map(ym=>{const M=monthStats(ym);return `<div class="r tap" onclick="RC.view='month';RC.ym='${ym}';RC.expT=false;renderRecap();el0()"><span><b style="font-weight:600">${monthName(ym)}</b><br><span class="k">${M.jours} j · ${fmtD(M.travail)} · ${fmtKm(M.trajKm)} km · ${M.k.presta.n} presta${M.k.presta.n>1?'s':''}</span></span>${ic('chev',18)}</div>`}).join('')}</div>`;
+  return;
+ }
+ if(RC.view==='month'){
+  const ym=RC.ym;const M=monthStats(ym);const tot=Object.keys(KL).reduce((a,k)=>a+M.k[k].dur,0)||1;
+  const kinds=['trajet','presta','devis','equipe','travail'];
+  const lieux=Object.entries(M.lieux).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const tb=Object.entries(M.travailBy).sort((a,b)=>b[1]-a[1]);
+  el.innerHTML=`<button class="chip" style="margin-bottom:10px;display:inline-flex;align-items:center;gap:2px" onclick="RC.view='months';renderRecap()">${ic('back',16)}Tous les mois</button><div class="ptop"><button class="icb" onclick="moveMonth(-1)" aria-label="Mois précédent">${ic('left',20)}</button><h2>${monthName(ym)}</h2><button class="icb" onclick="moveMonth(1)" aria-label="Mois suivant">${ic('right',20)}</button></div>
+  ${M.jours?`<div class="metrics">
+   <div class="m"><div class="l">Travail</div><div class="v">${fmtD(M.travail)}</div><div class="s">Amplitude ${fmtD(M.ampl)}</div></div>
+   <div class="m"><div class="l">Jours travaillés</div><div class="v">${M.jours}</div><div class="s">Moy. ${fmtD(M.travail/M.jours)} / jour</div></div>
+   <div class="m"><div class="l">Trajets</div><div class="v">${M.trajN}</div><div class="s">${fmtD(M.trajDur)} · ${fmtKm(M.trajKm)} km</div></div>
+   <div class="m"><div class="l">Hors aller-retour</div><div class="v">${M.arN}</div><div class="s">${fmtD(M.arDur)} · ${fmtKm(M.arKm)} km</div></div>
+  </div>
+  <div class="card">
+   <div class="r"><span>Prestations</span><span class="rt">${M.k.presta.n} · ${fmtD(M.k.presta.dur)}</span></div>
+   <div class="r"><span>RDV devis</span><span class="rt">${M.k.devis.n} · ${fmtD(M.k.devis.dur)}</span></div>
+   <div class="r"><span>RDV équipe</span><span class="rt">${M.k.equipe.n} · ${fmtD(M.k.equipe.dur)}</span></div>
+   <div class="r tap" onclick="RC.expT=!RC.expT;renderRecap()"><span>Lieu de travail <span style="color:var(--strong)">${RC.expT?'−':'+'}</span></span><span class="rt">${fmtD(M.k.travail.dur)}</span></div>
+   ${RC.expT?tb.map(([n,v])=>`<div class="r" style="padding-left:14px"><span class="k" style="font-size:14px">${esc(n)}</span><span class="rt">${fmtD(v)}</span></div>`).join(''):''}
+   <div class="r"><span>Pauses</span><span class="rt">${fmtD(M.pauses)}</span></div>
+   ${M.kmWait?`<div class="r"><span class="k">Trajets en attente de calcul</span><span class="rt">${M.kmWait}<span class="dot" style="background:var(--wait)"></span></span></div>`:''}
+  </div>
+  <div class="sec-t">Répartition du temps de travail</div>
+  <div class="card pad"><div class="bar">${kinds.map(k=>`<div style="width:${(M.k[k].dur/tot*100).toFixed(2)}%;background:${KC[k]}"></div>`).join('')}</div>
+  <div class="leg">${kinds.map(k=>`<span><i style="background:${KC[k]}"></i>${k==='travail'?'Lieu de trav.':KL[k]} ${Math.round(M.k[k].dur/tot*100)} %</span>`).join('')}</div></div>
+  ${lieux.length?`<div class="sec-t">Lieux les plus fréquents</div><div class="card">${lieux.map(([n,v])=>`<div class="r"><span>${esc(n)}</span><span class="rt">${v} fois</span></div>`).join('')}</div>`:''}
+  <div class="sec-t">Jours travaillés</div>
+  <div class="card">${M.days.slice().reverse().map(x=>`<div class="r tap" onclick="RC.view='day';RC.dk='${x.k}';RC.edit=false;renderRecap();el0()"><span>${shortDay(x.k)}</span><span class="rt">${fmtT(x.d.t0)} - ${x.d.t1!=null?fmtT(x.d.t1):'en cours'} · ${fmtD(x.st.travail)} · ${fmtKm(x.st.trajKm)} km</span>${ic('chev',16)}</div>`).join('')}</div>
+  <button class="go sec" onclick="exportPDF('${ym}')">Export PDF</button>`
+  :`<div class="empty">Aucune journée ce mois-ci.</div>`}`;
+  return;
+ }
+ renderDay();
+}
+function el0(){$('#recap').scrollTop=0}
+function moveMonth(n){const [y,m]=RC.ym.split('-').map(Number);const d=new Date(y,m-1+n,1);RC.ym=d.getFullYear()+'-'+pad(d.getMonth()+1);RC.expT=false;renderRecap()}
+function kmCell(s){if(s.t1==null)return 'en cours';const km=s.km!=null?fmtKm(s.km)+' km':'– km';
+ if(s.ks==='man')return km+PEN;const col=s.ks==='ok'?'var(--ok)':s.ks==='err'?'var(--err)':'var(--wait)';return km+`<span class="dot" style="background:${col}"></span>`}
+function renderDay(){
+ const dk=RC.dk;const d=DB.days[dk];if(!d){RC.view='month';return renderRecap()}
+ const now=Date.now();const st=dayStats(d,now);const E=RC.edit;const items=[];
+ items.push({t:d.t0,o:0,h:`<div class="tl ${E?'ed':''}" ${E?`onclick="editDayEdge('start')"`:''}><span class="k">${fmtT(d.t0)}</span><span class="lb" style="font-weight:600">Début de journée</span><span class="rt k">${esc(locName(d.segs[0]&&d.segs[0].loc))}</span></div>`});
+ d.segs.forEach((s,i)=>{const e=segEnd(d,s,now);if(s.k==='travail'&&e-s.t0<60000&&!E)return;
+  const right=s.k==='trajet'?`${fmtD(segNet(d,s,now))} · ${kmCell(s)}`:fmtD(segNet(d,s,now))+(s.t1==null&&d.t1==null?' <span class="k">en cours</span>':'');
+  const sub=s.k==='trajet'?segLabel(s):segLabel(s);
+  items.push({t:s.t0,o:1,h:`<div class="tl ${E?'ed':''}" ${E?`onclick="editSeg('${s.id}')"`:''}><span class="k">${fmtT(s.t0)}</span><span class="lb">${KL[s.k]}<br><span class="k">${esc(sub)}</span></span><span class="rt">${right}</span></div>`})});
+ d.pauses.forEach((p,i)=>items.push({t:p.t0,o:2,h:`<div class="tl ${E?'ed':''}" ${E?`onclick="editPause(${i})"`:''}><span class="k">${fmtT(p.t0)}</span><span class="lb">Pause${p.auto?'<br><span class="k">entre deux reprises</span>':''}</span><span class="rt">${fmtD((p.t1??now)-p.t0)}${p.t1==null?' <span class="k">en cours</span>':''}</span></div>`}));
+ if(d.t1!=null)items.push({t:d.t1,o:3,h:`<div class="tl ${E?'ed':''}" ${E?`onclick="editDayEdge('end')"`:''}><span class="k">${fmtT(d.t1)}</span><span class="lb" style="font-weight:600">Fin de journée</span><span class="rt k">${esc(locName((()=>{const l=d.segs[d.segs.length-1];return l?(l.k==='trajet'?l.to:l.loc):null})()))}</span></div>`});
+ items.sort((a,b)=>a.t-b.t||a.o-b.o);
+ $('#recap').innerHTML=`<div class="ptop"><button class="icb" onclick="RC.view='month';RC.ym='${dk.slice(0,7)}';renderRecap()" aria-label="Retour">${ic('back',20)}</button><h2>${longDate(dk)}</h2><button class="icb" style="${E?'background:var(--strong);color:#fff':''}" onclick="RC.edit=!RC.edit;renderRecap()" aria-label="Modifier">${ic('pen',18)}</button></div>
+ ${E?'<div class="status" style="margin-bottom:10px">Mode correction : touche une ligne pour la modifier</div>':''}
+ <div class="card">${items.map(x=>x.h).join('')}</div>
+ <div class="sec-t">Total du jour</div>
+ <div class="metrics">
+  <div class="m"><div class="l">Travail</div><div class="v">${fmtD(st.travail)}</div><div class="s">Amplitude ${fmtD(st.ampl)}</div></div>
+  <div class="m"><div class="l">Pauses</div><div class="v">${fmtD(st.pauses)}</div><div class="s">${st.nPause} pause${st.nPause>1?'s':''}</div></div>
+  <div class="m"><div class="l">Trajets</div><div class="v">${st.trajN}</div><div class="s">${fmtD(st.trajDur)} · ${fmtKm(st.trajKm)} km</div></div>
+  <div class="m"><div class="l">Hors aller-retour</div><div class="v">${st.arN}</div><div class="s">${fmtD(st.arDur)} · ${fmtKm(st.arKm)} km</div></div>
+ </div>
+ <div class="card">
+  <div class="r"><span>Prestations</span><span class="rt">${st.k.presta.n} · ${fmtD(st.k.presta.dur)}</span></div>
+  <div class="r"><span>RDV devis</span><span class="rt">${st.k.devis.n} · ${fmtD(st.k.devis.dur)}</span></div>
+  <div class="r"><span>RDV équipe</span><span class="rt">${st.k.equipe.n} · ${fmtD(st.k.equipe.dur)}</span></div>
+  <div class="r"><span>Lieu de travail</span><span class="rt">${fmtD(st.k.travail.dur)}</span></div>
+ </div>
+ <div class="leg" style="padding:0 2px 10px"><span><i style="background:var(--ok)"></i>km validés</span><span><i style="background:var(--wait)"></i>en attente de réseau</span><span><i style="background:var(--err)"></i>erreur, à corriger</span></div>
+ ${E?`<button class="go danger" onclick="delDay()">Supprimer cette journée</button>`:''}`;
+}
+
+/* corrections */
+function tsAt(dk,v,ref){const [h,m]=v.split(':').map(Number);const n=dateOf(dk);n.setHours(h,m,0,0);let t=n.getTime();if(ref!=null&&t<ref-12*3600e3)t+=864e5;return t}
+const curD=()=>DB.days[RC.dk];
+function editSeg(id){
+ const d=curD();const i=d.segs.findIndex(s=>s.id===id);const s=d.segs[i];const first=i===0;
+ let body=`<div class="frow"><label>Heure de début</label><input class="f" type="time" id="e_t0" value="${fmtT(s.t0)}" ${first?'disabled':''}>${first?'<div class="note">Liée au début de journée : modifie la ligne « Début de journée ».</div>':''}</div>`;
+ if(s.k==='trajet'){
+  body+=`<div class="frow"><label>Trajet</label><div class="k" style="font-size:15px">${esc(segLabel(s))}</div></div>
+  <div class="frow"><label>Kilomètres ${s.ks==='man'?'(saisis à la main)':''}</label><input class="f" type="number" inputmode="decimal" id="e_km" value="${s.km!=null?Math.round(s.km*10)/10:''}" placeholder="km"></div>
+  <button class="go sec" style="margin-top:0" onclick="reKm('${id}')">Relancer le calcul automatique</button>`;
+ }else{
+  body+=`<div class="frow"><label>Type</label><select class="f" id="e_k">${['travail','presta','devis','equipe'].map(k=>`<option value="${k}" ${s.k===k?'selected':''}>${KL[k]}</option>`).join('')}</select></div>
+  <div class="frow"><label>Commune</label><input class="f" id="e_c" value="${esc(s.loc&&s.loc.commune||'')}"></div>
+  <div class="frow"><label>Nom (facultatif)</label><input class="f" id="e_n" value="${esc(s.name||'')}"></div>`;
+ }
+ sheet(`<h3>${KL[s.k]}</h3>${body}<button class="go" onclick="saveSeg('${id}')">Enregistrer</button><button class="go danger" onclick="delSeg('${id}')">Supprimer cette ligne</button><button class="cancel" onclick="closeSheet()">Annuler</button>`);
+}
+function saveSeg(id){
+ const d=curD();const i=d.segs.findIndex(s=>s.id===id);const s=d.segs[i];
+ if(i>0){const v=$('#e_t0').value;if(v&&v!==fmtT(s.t0)){const t=tsAt(RC.dk,v,d.t0);const prev=d.segs[i-1];const lim=s.t1??(d.t1??Date.now());
+  if(t<=prev.t0||t>lim){toast('Heure hors limites : entre '+fmtT(prev.t0)+' et '+fmtT(lim));return}s.t0=t;prev.t1=t}}
+ if(s.k==='trajet'){const v=$('#e_km').value.replace(',','.');if(v===''){}else if(s.km==null||Math.abs(+v-(s.km||0))>0.05){s.km=+v;s.ks='man'}}
+ else{s.k=$('#e_k').value;const c=$('#e_c').value.trim();s.loc=s.loc||{lat:null,lon:null,placeId:null,pnom:''};if(c!==(s.loc.commune||'')){s.loc.commune=c}
+  const n=$('#e_n').value.trim();if(n!==(s.name||'')){s.name=n;if(n)recordName(s.k,n,s.loc,s.t0)}}
+ save();closeSheet();toast('Modifié')}
+function reKm(id){const s=curD().segs.find(x=>x.id===id);s.ks='pend';s.km=null;save();closeSheet();computeKm(s).then(()=>{save();refresh();toast(s.ks==='ok'?'Distance calculée : '+fmtKm(s.km)+' km':s.ks==='wait'?'Pas de réseau : calcul en attente':'Calcul impossible')})}
+function delSeg(id){const d=curD();if(d.segs.length<=1){toast('Supprime plutôt la journée entière');return}
+ const i=d.segs.findIndex(s=>s.id===id);const s=d.segs[i];
+ sheet(`<h3>Supprimer ?</h3><div class="shsub">${KL[s.k]} de ${fmtT(s.t0)}. ${i===0?'La ligne suivante commencera plus tôt.':'La ligne précédente sera prolongée.'}</div><button class="go" style="background:var(--err)" onclick="doDelSeg('${id}')">Supprimer</button><button class="cancel" onclick="closeSheet()">Annuler</button>`)}
+function doDelSeg(id){const d=curD();const i=d.segs.findIndex(s=>s.id===id);const s=d.segs[i];
+ if(i===0)d.segs[1].t0=s.t0;else d.segs[i-1].t1=s.t1;
+ d.segs.splice(i,1);save();closeSheet();toast('Ligne supprimée')}
+function editPause(i){const p=curD().pauses[i];
+ sheet(`<h3>Pause</h3><div class="frow"><label>Début</label><input class="f" type="time" id="e_p0" value="${fmtT(p.t0)}"></div><div class="frow"><label>Fin</label><input class="f" type="time" id="e_p1" value="${p.t1!=null?fmtT(p.t1):''}" ${p.t1==null?'disabled':''}></div><button class="go" onclick="savePause(${i})">Enregistrer</button><button class="go danger" onclick="delPause(${i})">Supprimer la pause</button><button class="cancel" onclick="closeSheet()">Annuler</button>`)}
+function savePause(i){const d=curD();const p=d.pauses[i];const t0=tsAt(RC.dk,$('#e_p0').value,d.t0);let t1=p.t1;if(p.t1!=null)t1=tsAt(RC.dk,$('#e_p1').value,d.t0);
+ const end=d.t1??Date.now();if(t0<d.t0||(t1!=null&&(t1<t0||t1>end))){toast('Heures hors de la journée');return}p.t0=t0;p.t1=t1;save();closeSheet();toast('Modifié')}
+function delPause(i){curD().pauses.splice(i,1);save();closeSheet();toast('Pause supprimée')}
+function editDayEdge(w){const d=curD();const t=w==='start'?d.t0:d.t1;
+ sheet(`<h3>${w==='start'?'Début':'Fin'} de journée</h3><div class="frow"><label>Heure</label><input class="f" type="time" id="e_de" value="${fmtT(t)}"></div><button class="go" onclick="saveEdge('${w}')">Enregistrer</button><button class="cancel" onclick="closeSheet()">Annuler</button>`)}
+function saveEdge(w){const d=curD();const v=$('#e_de').value;if(!v||v===fmtT(w==='start'?d.t0:d.t1)){closeSheet();return}
+ if(w==='start'){const t=tsAt(RC.dk,v,null);const s0=d.segs[0];const lim=s0.t1??(d.t1??Date.now());if(t>lim){toast('Doit être avant '+fmtT(lim));return}
+  if(d.pauses.some(p=>p.t0<t)){toast('Une pause commence avant cette heure');return}d.t0=t;s0.t0=t}
+ else{const t=tsAt(RC.dk,v,d.t0);const sl=d.segs[d.segs.length-1];if(t<sl.t0){toast('Doit être après '+fmtT(sl.t0));return}
+  if(d.pauses.some(p=>(p.t1??p.t0)>t)){toast('Une pause se termine après cette heure');return}d.t1=t;sl.t1=t}
+ save();closeSheet();toast('Modifié')}
+function delDay(){sheet(`<h3>Supprimer la journée ?</h3><div class="shsub">${longDate(RC.dk)} : tous ses pointages seront effacés.</div><button class="go" style="background:var(--err)" onclick="doDelDay()">Supprimer</button><button class="cancel" onclick="closeSheet()">Annuler</button>`)}
+function doDelDay(){delete DB.days[RC.dk];if(DB.openDay===RC.dk)DB.openDay=null;save();RC.view='month';RC.edit=false;closeSheet();toast('Journée supprimée')}
+
+/* export PDF */
+function exportPDF(ym){
+ const M=monthStats(ym);const tot=Object.keys(KL).reduce((a,k)=>a+M.k[k].dur,0)||1;
+ const rows=M.days.map(x=>`<tr><td>${shortDay(x.k)}</td><td>${fmtT(x.d.t0)}</td><td>${x.d.t1!=null?fmtT(x.d.t1):'–'}</td><td>${fmtD(x.st.ampl)}</td><td>${fmtD(x.st.travail)}</td><td>${fmtD(x.st.pauses)}</td><td>${x.st.k.presta.n}</td><td>${x.st.k.devis.n}</td><td>${x.st.k.equipe.n}</td><td>${x.st.trajN}</td><td>${fmtKm(x.st.trajKm)}</td></tr>`).join('');
+ $('#print').innerHTML=`<h1>Suivi activités · ${monthName(ym)}</h1>
+ <div class="grid"><div>Travail<br><b>${fmtD(M.travail)}</b></div><div>Amplitude<br><b>${fmtD(M.ampl)}</b></div><div>Jours travaillés<br><b>${M.jours}</b></div><div>Pauses<br><b>${fmtD(M.pauses)}</b></div>
+ <div>Trajets<br><b>${M.trajN}</b> · ${fmtD(M.trajDur)} · ${fmtKm(M.trajKm)} km</div><div>Hors aller-retour<br><b>${M.arN}</b> · ${fmtD(M.arDur)} · ${fmtKm(M.arKm)} km</div><div>Prestations<br><b>${M.k.presta.n}</b> · ${fmtD(M.k.presta.dur)}</div><div>RDV devis / équipe<br><b>${M.k.devis.n} / ${M.k.equipe.n}</b></div></div>
+ <h2>Répartition du temps</h2><table><tr>${['trajet','presta','devis','equipe','travail'].map(k=>`<th>${KL[k]}</th>`).join('')}</tr><tr>${['trajet','presta','devis','equipe','travail'].map(k=>`<td>${fmtD(M.k[k].dur)} (${Math.round(M.k[k].dur/tot*100)} %)</td>`).join('')}</tr></table>
+ <h2>Lieu de travail</h2><table>${Object.entries(M.travailBy).map(([n,v])=>`<tr><td>${esc(n)}</td><td>${fmtD(v)}</td></tr>`).join('')||'<tr><td>–</td></tr>'}</table>
+ <h2>Jours travaillés</h2><table><tr><th>Jour</th><th>Début</th><th>Fin</th><th>Ampl.</th><th>Travail</th><th>Pauses</th><th>Presta</th><th>Devis</th><th>Équipe</th><th>Trajets</th><th>km</th></tr>${rows}</table>`;
+ setTimeout(()=>window.print(),100);
+}
+
+/* ---------- réglages ---------- */
+let UPD_READY=false;
+const RG={view:'main',remote:null,msg:''};
+function renderReg(){
+ if(RG.view==='versions')return renderVersions();
+ const s=DB.settings;const pl=DB.places;
+ const act=pl.filter(p=>!p.archive),arc=pl.filter(p=>p.archive);
+ const row=p=>`<div class="r tap" onclick="editPlace('${p.id}')"><span>${esc(p.nom)}<br><span class="k">${esc(p.type==='autre'&&p.typeLibre?p.typeLibre:PT[p.type])}${p.commune?' · '+esc(p.commune):''}</span></span><span class="rt">${p.lat==null?'<span style="color:var(--err)">position à définir</span>':''}</span>${ic('chev',16)}</div>`;
+ const byK=k=>DB.names.filter(n=>n.kind===k).sort((a,b)=>b.uses.length-a.uses.length);
+ const lb=s.lastBackup?new Date(s.lastBackup):null;
+ $('#reglages').innerHTML=`<div class="ptop"><h2>Réglages</h2></div>
+ <div class="sec-t">Lieux raccourcis</div>
+ <div class="card">${act.map(row).join('')}</div>
+ <button class="go sec" style="margin-top:0" onclick="editPlace(null)">Ajouter un lieu</button>
+ ${arc.length?`<div class="sec-t">Lieux archivés</div><div class="card">${arc.map(row).join('')}</div>`:''}
+ <div class="sec-t">Noms enregistrés</div>
+ <div class="card">${['presta','devis','equipe'].map(k=>{const l=byK(k);return `<div class="r tap" onclick="editNames('${k}')"><span>${KL[k]}</span><span class="rt">${l.length} nom${l.length>1?'s':''}</span>${ic('chev',16)}</div>`}).join('')}</div>
+ <div class="sec-t">Couleur de l'appli</div>
+ <div class="card pad"><div style="display:flex;gap:12px;justify-content:space-between">${Object.entries(THEMES).map(([k,t])=>`<button class="sw ${s.theme===k?'sel':''}" style="background:${t.mid}" onclick="setTheme('${k}')" aria-label="${t.nom}"></button>`).join('')}</div><div class="note" style="text-align:center">${THEMES[s.theme].nom}</div></div>
+ <div class="sec-t">Réglages</div>
+ <div class="card">
+  <div class="r"><span>Rayon de détection des lieux</span><span class="rt"><select class="f" style="width:auto;padding:6px 8px" onchange="DB.settings.rayon=+this.value;save()">${[100,200,300,500,1000].map(v=>`<option value="${v}" ${s.rayon===v?'selected':''}>${v} m</option>`).join('')}</select></span></div>
+  <div class="r"><span>Rappel de sauvegarde après</span><span class="rt"><select class="f" style="width:auto;padding:6px 8px" onchange="DB.settings.backupDays=+this.value;save()">${[3,7,14,30].map(v=>`<option value="${v}" ${s.backupDays===v?'selected':''}>${v} jours</option>`).join('')}</select></span></div>
+ </div>
+ <div class="sec-t">Sauvegarde</div>
+ <div class="card pad"><div class="k">Dernière sauvegarde : ${lb?lb.toLocaleDateString('fr-FR')+' à '+fmtT(s.lastBackup):'jamais'}</div>
+  <button class="go" onclick="doBackup()">Sauvegarder maintenant</button>
+  <button class="go sec" onclick="$('#fileIn').value='';$('#fileIn').click()">Restaurer une sauvegarde</button>
+  <div class="note">Un seul fichier contient tout : journées, lieux, noms et réglages. Range-le dans Fichiers ou iCloud.</div>
+  <button class="go danger" onclick="wipeAsk()">Effacer toutes les données</button></div>
+ <div class="sec-t">Communes hors réseau</div>
+ <div class="card"><div class="r"><span>Seine-Maritime (76) et Eure (27)</span><span class="rt">${commReady()?commCount().toLocaleString('fr-FR')+' communes':(COMM_LOADING?'chargement…':'<span style="color:var(--err)">à télécharger</span>')}</span></div>
+  <div class="r tap" onclick="reloadCommunes()"><span style="color:var(--strong)">${commReady()?'Mettre à jour la liste':'Télécharger maintenant'}</span><span class="rt">${COMM.date?'le '+new Date(COMM.date).toLocaleDateString('fr-FR'):''}</span></div></div>
+ <div class="sec-t">Versions et mises à jour</div>
+ <div class="card"><div class="r tap" onclick="RG.view='versions';RG.msg='';RG.remote=null;renderReg();$('#reglages').scrollTop=0"><span>Suivi activités<br><span class="k">version ${VERSION} · ${HISTORY[0].d}</span></span><span class="rt">${UPD_READY?'<span style="color:var(--strong)">mise à jour prête</span>':'Historique'}</span>${ic('chev',16)}</div></div>`;
+}
+function setTheme(k){DB.settings.theme=k;save();applyTheme();renderReg()}
+function applyTheme(){const t=THEMES[DB.settings.theme]||THEMES.rose;const r=document.documentElement.style;['bg','soft','mid','strong','t2','t1'].forEach(x=>r.setProperty('--'+x,t[x]));const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t.bg}
+
+let PE=null;
+function editPlace(id){
+ const p=id?placeById(id):{id:null,nom:'',type:'client',typeLibre:'',fixed:false,lat:null,lon:null,adresse:'',commune:'',rayon:null,activite:'presta',contact:'',tel:'',note:'',archive:false};
+ PE=JSON.parse(JSON.stringify(p));PE._ret=PE._ret||null;renderPE();
+}
+function renderPE(){const p=PE;const used=p.id&&Object.values(DB.days).some(d=>d.segs.some(s=>[s.loc,s.from,s.to].some(l=>l&&l.placeId===p.id)));
+ sheet(`<h3>${p.id?esc(p.nom||'Lieu'):'Nouveau lieu'}</h3>
+ <div class="frow"><label>Nom</label><input class="f" id="pe_nom" value="${esc(p.nom)}" ${p.fixed?'disabled':''} placeholder="Client Dupont"></div>
+ ${p.fixed?'':`<div class="frow"><label>Type</label><select class="f" id="pe_type" onchange="PE.type=this.value;peSync();renderPE()">${Object.entries(PT).map(([k,v])=>`<option value="${k}" ${p.type===k?'selected':''}>${v}</option>`).join('')}</select></div>
+ ${p.type==='autre'?`<div class="frow"><label>Intitulé du type</label><input class="f" id="pe_tl" value="${esc(p.typeLibre)}" placeholder="Fournisseur"></div>`:''}`}
+ <div class="frow"><label>Position</label><div class="k" style="font-size:15px">${p.lat!=null?esc(p.adresse||p.commune||'Position enregistrée'):'<span style="color:var(--err)">Non définie</span>'}</div>
+ <button class="go sec" style="margin-top:8px" onclick="peGps()">Utiliser ma position actuelle</button>
+ <div style="display:flex;gap:8px;margin-top:8px"><input class="f" id="pe_q" placeholder="Chercher une adresse"><button class="chip" onclick="peSearch()">Chercher</button></div><div id="pe_res"></div></div>
+ <div class="frow"><label>Rayon de détection</label><select class="f" id="pe_ray">${[['','Par défaut ('+DB.settings.rayon+' m)'],[100,'100 m'],[200,'200 m'],[300,'300 m'],[500,'500 m'],[1000,'1 km']].map(([v,l])=>`<option value="${v}" ${String(p.rayon??'')===String(v)?'selected':''}>${l}</option>`).join('')}</select></div>
+ ${p.fixed?'':`<div class="frow"><label>Activité par défaut à l'arrivée</label><select class="f" id="pe_act">${['presta','devis','equipe','travail'].map(k=>`<option value="${k}" ${p.activite===k?'selected':''}>${KL[k]}</option>`).join('')}</select></div>`}
+ <div class="frow"><label>Contact (facultatif)</label><input class="f" id="pe_ct" value="${esc(p.contact)}"></div>
+ <div class="frow"><label>Téléphone (facultatif)</label><div style="display:flex;gap:8px"><input class="f" id="pe_tel" type="tel" value="${esc(p.tel)}">${p.tel?`<a class="chip" style="text-decoration:none;display:flex;align-items:center" href="tel:${esc(p.tel.replace(/\s/g,''))}">Appeler</a>`:''}</div></div>
+ <div class="frow"><label>Note</label><textarea class="f" id="pe_note">${esc(p.note)}</textarea></div>
+ <button class="go" onclick="savePlace()">Enregistrer</button>
+ ${p.id&&p.type==='prospect'?`<button class="go sec" onclick="peSync();PE.type='client';PE.activite='presta';savePlace()">Passer en client</button>`:''}
+ ${p.id&&!p.fixed?`<button class="go sec" onclick="peSync();PE.archive=!PE.archive;savePlace()">${p.archive?'Désarchiver':'Archiver'}</button>`:''}
+ ${p.id&&!p.fixed&&!used?`<button class="go danger" onclick="delPlace('${p.id}')">Supprimer</button>`:''}
+ <button class="cancel" onclick="peClose()">Annuler</button>`);
+}
+function peSync(){const g=i=>{const e=document.getElementById(i);return e?e.value:null};const P2=PE;
+ if(g('pe_nom')!=null&&!P2.fixed)P2.nom=g('pe_nom');if(g('pe_tl')!=null)P2.typeLibre=g('pe_tl');const r=g('pe_ray');if(r!=null)P2.rayon=r===''?null:+r;
+ if(g('pe_act')!=null)P2.activite=g('pe_act');P2.contact=g('pe_ct')??P2.contact;P2.tel=g('pe_tel')??P2.tel;P2.note=g('pe_note')??P2.note}
+async function peGps(){peSync();toast('Recherche de la position…');const pos=await getPos();if(!pos){toast('Position indisponible. Autorise la localisation.');return}
+ PE.lat=pos.lat;PE.lon=pos.lon;PE.adresse='';PE.commune=localCommune(pos.lat,pos.lon)||'';try{const c=await communeAt(pos.lat,pos.lon);if(c)PE.commune=c}catch(e){}PE.adresse=PE.commune?'Position GPS, '+PE.commune:'Position GPS';renderPE()}
+async function peSearch(){peSync();const q=$('#pe_q').value.trim();if(q.length<3)return;const b=$('#pe_res');b.innerHTML='<div class="note">Recherche…</div>';
+ try{const r=await searchAddr(q);PE._res=r;b.innerHTML=r.length?r.map((x,i)=>`<button class="addr" onclick="pePick(${i})">${esc(x.label)}</button>`).join(''):'<div class="note">Aucune adresse trouvée</div>'}catch(e){b.innerHTML='<div class="note">Pas de réseau : utilise plutôt ta position actuelle sur place.</div>'}}
+function pePick(i){const x=PE._res[i];PE.lat=x.lat;PE.lon=x.lon;PE.adresse=x.label;PE.commune=x.city;renderPE()}
+function savePlace(){peSync();const p=PE;if(!p.nom.trim()){toast('Donne un nom au lieu');return}
+ const ret=p._ret;delete p._ret;delete p._res;
+ if(!p.id){p.id=uid();DB.places.push(p)}else{const i=DB.places.findIndex(x=>x.id===p.id);DB.places[i]=p}
+ Object.values(DB.days).forEach(d=>d.segs.forEach(s=>[s.loc,s.from,s.to].forEach(l=>{if(l&&l.placeId===p.id){l.pnom=p.nom;if(l.lat==null&&p.lat!=null){l.lat=p.lat;l.lon=p.lon}}})));
+ save();PE=null;if(ret==='welcome'){flowWelcome();return}closeSheet();toast('Lieu enregistré')}
+function peClose(){const ret=PE&&PE._ret;PE=null;if(ret==='welcome')flowWelcome();else closeSheet()}
+function delPlace(id){DB.places=DB.places.filter(p=>p.id!==id);save();PE=null;closeSheet();toast('Lieu supprimé')}
+function editNames(k){const l=DB.names.filter(n=>n.kind===k).sort((a,b)=>a.nom.localeCompare(b.nom));
+ sheet(`<h3>Noms · ${KL[k]}</h3>${l.length?`<div class="card">${l.map(n=>`<div class="r"><span>${esc(n.nom)}<br><span class="k">${n.uses.length} fois</span></span><button class="chip" onclick="delName('${n.id}','${k}')">Retirer</button></div>`).join('')}</div><div class="note">Retirer un nom l'enlève des suggestions. L'historique des journées n'est pas modifié.</div>`:'<div class="empty">Aucun nom pour le moment.</div>'}<button class="cancel" onclick="closeSheet()">Fermer</button>`)}
+function delName(id,k){DB.names=DB.names.filter(n=>n.id!==id);save();editNames(k)}
+
+/* sauvegarde */
+function flowBackup(){const s=DB.settings;sheet(`<h3>Sauvegarde</h3><div class="shsub">Dernière sauvegarde : ${s.lastBackup?new Date(s.lastBackup).toLocaleDateString('fr-FR')+' à '+fmtT(s.lastBackup):'jamais'}</div><button class="go" onclick="doBackup()">Sauvegarder maintenant</button><button class="cancel" onclick="closeSheet()">Fermer</button>`)}
+async function doBackup(){
+ const name=`suivi-activites-sauvegarde-${dkey(Date.now())}.json`;
+ const data=JSON.stringify(Object.assign({},DB,{exportedAt:Date.now(),appVersion:VERSION}));
+ const file=new File([data],name,{type:'application/json'});
+ const done=()=>{DB.settings.lastBackup=Date.now();save();if(sheetOpen())closeSheet();refresh();toast('Sauvegarde créée')};
+ if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Sauvegarde Suivi activités'});done();return}catch(e){if(e&&e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);done();
+}
+let RESTORE=null;
+function restoreFile(inp){const f=inp.files&&inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{let d;try{d=JSON.parse(r.result)}catch(e){toast('Fichier illisible');return}
+ if(!d||d.app!==APP){toast('Ce fichier n\'est pas une sauvegarde de Suivi activités');return}
+ RESTORE=d;const ks=Object.keys(d.days||{}).sort();
+ sheet(`<h3>Restaurer ?</h3><div class="card pad"><div class="r"><span>Journées</span><span class="rt">${ks.length}</span></div><div class="r"><span>Période</span><span class="rt">${ks.length?dateOf(ks[0]).toLocaleDateString('fr-FR')+' au '+dateOf(ks[ks.length-1]).toLocaleDateString('fr-FR'):'–'}</span></div><div class="r"><span>Lieux</span><span class="rt">${(d.places||[]).length}</span></div><div class="r"><span>Noms</span><span class="rt">${(d.names||[]).length}</span></div><div class="r"><span>Créée le</span><span class="rt">${d.exportedAt?new Date(d.exportedAt).toLocaleDateString('fr-FR')+' à '+fmtT(d.exportedAt):'–'}</span></div></div><div class="shsub" style="color:var(--err)">Les données actuelles seront remplacées.</div><button class="go" onclick="doRestore()">Restaurer</button><button class="cancel" onclick="closeSheet()">Annuler</button>`)};r.readAsText(f)}
+function doRestore(){const d=RESTORE;delete d.exportedAt;delete d.appVersion;DB=migrate(d);save();RESTORE=null;applyTheme();closeSheet();toast('Données restaurées');processPending()}
+function wipeAsk(){sheet(`<h3>Tout effacer ?</h3><div class="shsub">Journées, lieux, noms et réglages seront supprimés de ce téléphone. Fais une sauvegarde avant si besoin.</div><button class="go" style="background:var(--err)" onclick="wipe2()">Effacer</button><button class="cancel" onclick="closeSheet()">Annuler</button>`)}
+function wipe2(){sheet(`<h3>Vraiment tout effacer ?</h3><div class="shsub">Cette action est définitive.</div><button class="go" style="background:var(--err)" onclick="DB=defDB();save();applyTheme();closeSheet();toast('Données effacées')">Oui, tout effacer</button><button class="cancel" onclick="closeSheet()">Annuler</button>`)}
+
+async function reloadCommunes(){if(!navigator.onLine){toast('Pas de réseau, réessaie plus tard');return}toast('Téléchargement des communes…');const p=loadCommunes(true);renderReg();const ok=await p;toast(ok&&commReady()?commCount().toLocaleString('fr-FR')+' communes enregistrées':'Échec du téléchargement, réessaie plus tard')}
+function renderVersions(){
+ const r=RG.remote;let top;
+ if(UPD_READY||(r&&r.version&&r.version!==VERSION)){
+  top=`<button class="go" onclick="installUpdate()">Installer la v${esc(r&&r.version?r.version:'suivante')}</button>${r&&r.notes?`<div class="card pad" style="margin-top:10px"><div class="k" style="margin-bottom:6px">Nouveautés de la v${esc(r.version)}${r.date?' · '+esc(r.date):''}</div>${r.notes.map(n=>`<div style="font-size:14px;padding:3px 0">· ${esc(n)}</div>`).join('')}</div>`:''}`;
+ }else top=`<button class="go" onclick="checkUpdate()">Rechercher une mise à jour</button>`;
+ $('#reglages').innerHTML=`<button class="chip" style="margin-bottom:10px;display:inline-flex;align-items:center;gap:2px" onclick="RG.view='main';renderReg()">${ic('back',16)}Réglages</button>
+ <div class="ptop"><h2>Versions et mises à jour</h2></div>
+ <div class="card pad"><div class="r" style="border:0;padding-top:0"><span>Version installée</span><span class="rt" style="font-weight:600;color:var(--t1)">v${VERSION} · ${HISTORY[0].d}</span></div>${top}${RG.msg?`<div class="note" style="text-align:center;margin-top:8px">${esc(RG.msg)}</div>`:''}</div>
+ <div class="sec-t">Historique des versions</div>
+ ${HISTORY.map(h=>`<div class="card pad"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-weight:600;font-size:16px">v${h.v}</b><span class="k">${h.d}${h.v===VERSION?' · installée':''}</span></div>${h.notes.map(n=>`<div style="font-size:14px;padding:4px 0 0">· ${esc(n)}</div>`).join('')}</div>`).join('')}`;
+}
+/* mise à jour */
+async function checkUpdate(){
+ if(!navigator.onLine){RG.msg='Pas de réseau, réessaie plus tard';renderReg();return}
+ RG.msg='Recherche…';renderReg();
+ try{const r=await fetchJ('./version.json?t='+Date.now(),8000);RG.remote=r;
+  if(r.version===VERSION){RG.msg='Suivi activités est à jour (v'+VERSION+')';const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg)reg.update().catch(()=>{})}
+  else RG.msg='';
+ }catch(e){RG.msg='Pas de réseau, réessaie plus tard'}
+ renderReg();
+}
+async function installUpdate(){RG.msg='Installation…';renderReg();await swUpdate()}
+async function swUpdate(){
+ if(!('serviceWorker' in navigator)){RG.msg='Mises à jour indisponibles ici';renderReg();return}
+ const r=await navigator.serviceWorker.getRegistration();if(!r){RG.msg='Ouvre l\'appli avec du réseau';renderReg();return}
+ if(r.waiting){r.waiting.postMessage('skip');return}
+ try{await r.update()}catch(e){RG.msg='Pas de réseau, réessaie plus tard';renderReg();return}
+ const w=r.installing||r.waiting;
+ if(!w){RG.msg='La nouvelle version n\'est pas encore disponible, réessaie dans quelques minutes';renderReg();return}
+ const go=()=>{w.postMessage('skip')};if(w.state==='installed')go();else w.addEventListener('statechange',()=>{if(w.state==='installed')go()});
+}
+
+/* premier lancement */
+function flowWelcome(){
+ const dm=placeById('dom'),lc=placeById('loc');
+ const st=p=>p&&p.lat!=null?`<span style="color:var(--ok)">${esc(p.commune||'défini')}</span>`:'<span style="color:var(--err)">à définir</span>';
+ sheet(`<h3>Bienvenue</h3><div class="shsub">Commence par enregistrer tes deux lieux de départ habituels. Ils permettent de calculer les km et de reconnaître les arrivées.</div>
+ <div class="card"><div class="r tap" onclick="welPlace('dom')"><span>Domicile</span><span class="rt">${st(dm)}</span>${ic('chev',16)}</div><div class="r tap" onclick="welPlace('loc')"><span>Local</span><span class="rt">${st(lc)}</span>${ic('chev',16)}</div></div>
+ <div class="note">Tu pourras ajouter des clients, prospects et autres lieux plus tard dans Réglages.</div>
+ <button class="go" onclick="DB.settings.setupDone=true;save();closeSheet()">Commencer</button><button class="cancel" onclick="DB.settings.setupDone=true;save();closeSheet()">Plus tard</button>`);
+ SHEET_LOCK=true;
+}
+function welPlace(id){editPlace(id);PE._ret='welcome'}
+
+/* ---------- navigation ---------- */
+function go(p){if(p==='reglages'&&PAGE!=='reglages')RG.view='main';PAGE=p;document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id===p));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.p===p));
+ if(p==='recap'&&RC.view==='day'&&!DB.days[RC.dk])RC.view='months';refresh()}
+function refresh(){if(PAGE==='home')renderHome();else if(PAGE==='recap')renderRecap();else if(PAGE==='reglages')renderReg()}
+
+/* ---------- démarrage ---------- */
+$('#ti-home').innerHTML=ic('home',22);$('#ti-recap').innerHTML=ic('cal',22);$('#ti-reg').innerHTML=ic('gear',22);
+applyTheme();renderHome();
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+setInterval(()=>{if(PAGE==='home'&&!sheetOpen())renderHome()},15000);
+setInterval(()=>{if(document.visibilityState==='visible')processPending()},90000);
+window.addEventListener('online',processPending);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(!sheetOpen())refresh();processPending()}});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if(!DB.settings.setupDone){DB.settings.seenVersion=VERSION;save();setTimeout(flowWelcome,300)}
+else if(DB.settings.seenVersion!==VERSION){const h=HISTORY[0];DB.settings.seenVersion=VERSION;save();setTimeout(()=>{if(sheetOpen())return;sheet(`<h3>Mise à jour v${h.v} installée</h3><div class="card pad">${h.notes.map(n=>`<div style="font-size:14px;padding:3px 0">· ${esc(n)}</div>`).join('')}</div><button class="go" onclick="closeSheet()">OK</button><button class="cancel" onclick="closeSheet();go('reglages');RG.view='versions';renderReg()">Voir l'historique des versions</button>`)},400)}
+loadCommunes();
+processPending();
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(r=>{
+  const mark=()=>{UPD_READY=true;if(PAGE==='reglages'&&!sheetOpen())renderReg()};
+  if(r.waiting)mark();r.addEventListener('updatefound',()=>{const w=r.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)mark()})});
+ }).catch(()=>{});
+ let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;location.reload()});
+}
+</script>
+</body>
+</html>
