@@ -19,8 +19,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--t1);font-family:
 #app{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
 .page{flex:1;min-height:0;display:none;flex-direction:column}
 .page.on{display:flex}
-#home{overflow:hidden;padding:8px 16px 10px}
-.scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 16px 28px}
+#home{overflow:hidden;padding:8px 16px 64px}
+.scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 16px 90px}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--mid);padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
 .tab{background:none;border:0;color:var(--t2);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px}
 .tab.on{color:var(--strong);font-weight:600}
@@ -115,6 +115,24 @@ textarea.f{min-height:70px;resize:vertical}
 .addr{border:1px solid var(--mid);background:var(--card);border-radius:12px;padding:10px 12px;font-size:14px;width:100%;text-align:left;margin-top:6px;color:var(--t1)}
 .note{font-size:12px;color:var(--t2);margin-top:6px}
 #print{display:none}
+#fbBtn{position:fixed;left:12px;bottom:calc(68px + env(safe-area-inset-bottom));width:46px;height:46px;border-radius:50%;border:0;background:var(--strong);color:#fff;display:flex;align-items:center;justify-content:center;z-index:9;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+#fbTip{position:fixed;left:68px;bottom:calc(66px + env(safe-area-inset-bottom));max-width:calc(100% - 82px);background:var(--t1);color:#fff;border-radius:14px;padding:10px 36px 10px 12px;font-size:13px;line-height:1.4;z-index:9}
+#fbTip::before{content:'';position:absolute;left:-7px;bottom:17px;border:7px solid transparent;border-left:0;border-right-color:var(--t1)}
+#fbTip .x{position:absolute;top:3px;right:3px;width:30px;height:30px;border:0;background:none;color:#fff;font-size:20px;line-height:1}
+.hide{display:none!important}
+#fbLayer{position:fixed;inset:0;z-index:30;background:rgba(226,75,74,.07)}
+#fbBar{position:fixed;left:8px;right:8px;top:calc(6px + env(safe-area-inset-top));z-index:31;background:var(--t1);color:#fff;border-radius:14px;padding:9px 10px 9px 14px;display:flex;align-items:center;gap:8px;font-size:14px}
+#fbBar button{border:0;border-radius:10px;padding:8px 10px;background:rgba(255,255,255,.2);color:#fff;font-size:13px;font-weight:600}
+#fbHl{position:fixed;z-index:29;border:3px solid #E24B4A;border-radius:10px;pointer-events:none}
+#fbHl span{position:absolute;left:-3px;background:#E24B4A;color:#fff;font-size:12px;font-weight:600;padding:3px 8px;border-radius:8px;white-space:nowrap}
+#fbPop{position:fixed;left:12px;right:12px;z-index:32;background:var(--card);border-radius:16px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#fbShot{position:fixed;left:12px;right:12px;z-index:32;background:var(--t1);color:#fff;border-radius:14px;padding:10px 12px;font-size:13px;display:flex;align-items:center;gap:8px}
+#fbShot button{border:0;border-radius:10px;padding:8px 10px;background:#fff;color:var(--t1);font-size:13px;font-weight:600;white-space:nowrap}
+#fbShot button.l{background:rgba(255,255,255,.2);color:#fff}
+#fbOv{position:fixed;inset:0;z-index:33;background:rgba(45,20,30,.38);display:flex;align-items:flex-end}
+.upban{padding:8px 10px 8px 12px;border-radius:10px;background:var(--t1);color:#fff;font-size:13px;display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.upban button{border:0;background:none;color:#fff;font-size:18px;width:28px;height:28px}
+@media print{#fbBtn,#fbTip,#fbLayer,#fbBar,#fbHl,#fbPop,#fbShot,#fbOv{display:none!important}}
 @media print{
  html,body{overflow:visible;height:auto;background:#fff}
  #app,#ov,#toast{display:none!important}
@@ -144,11 +162,14 @@ textarea.f{min-height:70px;resize:vertical}
 <div id="ov" onclick="if(event.target===this&&!SHEET_LOCK)closeSheet()"></div>
 <div id="toast"></div>
 <div id="print"></div>
+<button id="fbBtn" class="hide" onclick="fbStart()" aria-label="Envoyer un commentaire"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></button>
+<div id="fbTip" class="hide">Nouveau : touche ici pour envoyer un commentaire au développeur, en montrant l'endroit précis de l'appli.<button class="x" onclick="fbTipClose()" aria-label="Fermer">×</button></div>
 <input type="file" id="fileIn" accept=".json,application/json" style="display:none" onchange="restoreFile(this)">
 <script>
 'use strict';
-const APP='suivi-activites', VERSION='1.1.0', KEY='suivi-activites:data', CKEY='suivi-activites:communes';
+const APP='suivi-activites', VERSION='1.2.0', KEY='suivi-activites:data', CKEY='suivi-activites:communes';
 const HISTORY=[
+ {v:'1.2.0',d:'25/11/2026',notes:['Bulle de commentaires en bas à gauche : montre l\'endroit précis de l\'appli et envoie ton commentaire au développeur par Messages','Capture d\'écran guidée avec l\'endroit entouré et numéroté','Liste « Mes commentaires » dans les Réglages','Annonce des mises à jour en petit bandeau, sans bloquer l\'écran']},
  {v:'1.1.0',d:'23/11/2026',notes:['Communes du 76 et du 27 enregistrées dans l\'appli : commune proposée tout de suite, même sans réseau','Section Versions et mises à jour dans les Réglages, avec l\'historique des versions','Bouton Rechercher une mise à jour qui affiche les nouveautés avant d\'installer','Bandeau unique après chaque mise à jour']},
  {v:'1.0.0',d:'23/11/2026',notes:['Première version : pointage de la journée, pauses, trajets et arrivées','Distance routière automatique avec témoin d\'état','Récap par mois et fiche détaillée par jour, export PDF','Lieux raccourcis, noms suggérés, sauvegarde et restauration']}
 ];
@@ -207,8 +228,8 @@ function dist(a,b){if(!a||!b||a.lat==null||b.lat==null)return Infinity;const R=6
 
 /* ---------- données ---------- */
 function defPlace(id,nom){return {id,nom,type:'travail',typeLibre:'',fixed:true,lat:null,lon:null,adresse:'',commune:'',rayon:null,activite:'travail',contact:'',tel:'',note:'',archive:false}}
-function defDB(){return {app:APP,v:1,settings:{theme:'rose',rayon:200,backupDays:7,lastBackup:null,setupDone:false},places:[defPlace('dom','Domicile'),defPlace('loc','Local')],names:[],days:{},openDay:null}}
-function migrate(d){const b=defDB();d.settings=Object.assign(b.settings,d.settings||{});d.places=d.places||b.places;d.names=d.names||[];d.days=d.days||{};if(d.openDay&&!d.days[d.openDay])d.openDay=null;return d}
+function defDB(){return {app:APP,v:1,settings:{theme:'rose',rayon:200,backupDays:7,lastBackup:null,setupDone:false},places:[defPlace('dom','Domicile'),defPlace('loc','Local')],names:[],days:{},comments:[],openDay:null}}
+function migrate(d){const b=defDB();d.settings=Object.assign(b.settings,d.settings||{});d.places=d.places||b.places;d.names=d.names||[];d.days=d.days||{};d.comments=d.comments||[];if(d.openDay&&!d.days[d.openDay])d.openDay=null;return d}
 function load(){try{const s=localStorage.getItem(KEY);if(s){const d=JSON.parse(s);if(d&&d.app===APP)return migrate(d)}}catch(e){}return defDB()}
 let DB=load();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast('Mémoire pleine : fais une sauvegarde')}}
@@ -325,8 +346,8 @@ function recordName(kind,nom,loc,t){nom=nom.trim();if(!nom)return;let n=DB.names
 
 /* ---------- fenêtres ---------- */
 let SHEET_LOCK=false;
-function sheet(html){const o=$('#ov');o.innerHTML=`<div class="sh">${html}</div>`;o.classList.add('on')}
-function closeSheet(){const o=$('#ov');o.classList.remove('on');o.innerHTML='';TP=null;FL=null;SHEET_LOCK=false;refresh()}
+function sheet(html){const o=$('#ov');o.innerHTML=`<div class="sh">${html}</div>`;o.classList.add('on');fbUi()}
+function closeSheet(){const o=$('#ov');o.classList.remove('on');o.innerHTML='';TP=null;FL=null;SHEET_LOCK=false;refresh();fbUi()}
 const sheetOpen=()=>$('#ov').classList.contains('on');
 
 /* sélecteur d'heure */
@@ -503,13 +524,14 @@ function okFin(){
 /* ---------- accueil ---------- */
 let PAGE='home';
 function backupLate(){const s=DB.settings;const has=Object.keys(DB.days).length>0;if(!has)return false;if(!s.lastBackup)return true;return Date.now()-s.lastBackup>s.backupDays*864e5}
+function upBan(){const v=DB.settings.updBanner;if(!v||v!==VERSION)return '';return `<div class="upban"><span style="flex:1" onclick="DB.settings.updBanner=null;save();go('reglages');RG.view='versions';renderReg()">Mise à jour v${VERSION} installée · <u>voir les nouveautés</u></span><button onclick="DB.settings.updBanner=null;save();renderHome()" aria-label="Fermer">×</button></div>`}
 function renderHome(){
  const d=od();const now=Date.now();const today=dkey(now);
  const head=`<div class="hd"><div><h1>Suivi activités</h1><div class="dt">${longDate(today)}</div></div><button class="icb ${backupLate()?'warn':''}" onclick="flowBackup()" aria-label="Sauvegarde">${ic('cloud',20)}</button></div>`;
  if(!d){
   const keys=Object.keys(DB.days).sort();const lk=keys[keys.length-1];let lastLine='Aucune journée enregistrée pour le moment';
   if(lk){const ld=DB.days[lk];const st=dayStats(ld);lastLine=`Dernière journée : ${longDate(lk).toLowerCase()}, ${fmtD(st.travail)} de travail, ${fmtKm(st.trajKm)} km`}
-  $('#home').innerHTML=head+`<div class="status">${esc(lastLine)}</div><div class="hb"><button class="big solo" onclick="flowDebut()">${ic('play',38)}<span class="lab" style="margin-top:8px">Début de journée</span><span class="sub">${fmtT(now)}</span></button></div>`;
+  $('#home').innerHTML=head+upBan()+`<div class="status">${esc(lastLine)}</div><div class="hb"><button class="big solo" onclick="flowDebut()">${ic('play',38)}<span class="lab" style="margin-top:8px">Début de journée</span><span class="sub">${fmtT(now)}</span></button></div>`;
   return;
  }
  const st=dayStats(d,now);const c=curSeg(d);const p=curPause(d);const stale=DB.openDay!==today;
@@ -524,7 +546,7 @@ function renderHome(){
   :`<button class="mb" onclick="flowTrajet()">${ic('arrow',26)}<span class="lab">Début trajet</span><span class="val">${st.trajN}</span><span class="sub">${st.trajN>1?'trajets':'trajet'} · ${fmtKm(st.trajKm)} km</span></button>`;
  const pauseBtn=p?`<button class="mb act" onclick="flowPause()">${ic('play',26)}<span class="lab">Reprise</span><span class="val">${fmtD(now-p.t0)}</span><span class="sub">pause en cours</span></button>`
   :`<button class="mb" onclick="flowPause()">${ic('pause',26)}<span class="lab">Pause</span><span class="val">${fmtD(st.pauses)}</span><span class="sub">aujourd'hui</span></button>`;
- $('#home').innerHTML=head+status+`<div class="hb">
+ $('#home').innerHTML=head+upBan()+status+`<div class="hb">
  <button class="big" onclick="flowFin()">${ic('stop',30)}<span class="lab">Fin de journée</span><span class="val">${fmtD(st.ampl)}</span><span class="sub">amplitude depuis ${fmtT(d.t0)}</span><span class="sub2">Travail ${fmtD(st.travail)}</span></button>
  <div class="row2">${pauseBtn}${trajBtn}</div>
  <div class="mini"><div><div class="l">Trajets</div><div class="v">${st.trajN} · ${fmtKm(st.trajKm)} km</div></div><div><div class="l">Prestas</div><div class="v">${st.k.presta.n} · ${fmtD(st.k.presta.dur)}</div></div><div><div class="l">Devis / équipe</div><div class="v">${st.k.devis.n} / ${st.k.equipe.n}</div></div></div>
@@ -710,6 +732,10 @@ function renderReg(){
   <button class="go sec" onclick="$('#fileIn').value='';$('#fileIn').click()">Restaurer une sauvegarde</button>
   <div class="note">Un seul fichier contient tout : journées, lieux, noms et réglages. Range-le dans Fichiers ou iCloud.</div>
   <button class="go danger" onclick="wipeAsk()">Effacer toutes les données</button></div>
+ <div class="sec-t">Commentaires au développeur</div>
+ <div class="card"><div class="r"><span>Numéro du développeur</span><span class="rt"><input class="f" type="tel" style="width:150px;padding:6px 8px;text-align:right" value="${esc(DB.settings.devTel||'')}" placeholder="à renseigner" onchange="DB.settings.devTel=this.value.trim();save()"></span></div>
+  <div class="r tap" onclick="fbList()"><span>Mes commentaires</span><span class="rt">${DB.comments.length}</span>${ic('chev',16)}</div>
+  <div class="r tap" onclick="fbStart()"><span style="color:var(--strong)">Envoyer un commentaire</span></div></div>
  <div class="sec-t">Communes hors réseau</div>
  <div class="card"><div class="r"><span>Seine-Maritime (76) et Eure (27)</span><span class="rt">${commReady()?commCount().toLocaleString('fr-FR')+' communes':(COMM_LOADING?'chargement…':'<span style="color:var(--err)">à télécharger</span>')}</span></div>
   <div class="r tap" onclick="reloadCommunes()"><span style="color:var(--strong)">${commReady()?'Mettre à jour la liste':'Télécharger maintenant'}</span><span class="rt">${COMM.date?'le '+new Date(COMM.date).toLocaleDateString('fr-FR'):''}</span></div></div>
@@ -826,6 +852,86 @@ function flowWelcome(){
 }
 function welPlace(id){editPlace(id);PE._ret='welcome'}
 
+/* ---------- commentaires au développeur ---------- */
+const FB={on:false,el:null,info:null,n:0,type:'Bug',shot:false};
+function fbUi(){const b=$('#fbBtn'),t=$('#fbTip');if(!b)return;const busy=sheetOpen()||FB.on||!!$('#fbOv');
+ b.classList.toggle('hide',busy);t.classList.toggle('hide',busy||!!DB.settings.fbTipSeen||!DB.settings.setupDone)}
+function fbTipClose(){DB.settings.fbTipSeen=true;save();fbUi()}
+const fbRm=(...ids)=>ids.forEach(i=>{const e=document.getElementById(i);if(e)e.remove()});
+function fbAdd(id,html,attrs){const e=document.createElement('div');e.id=id;e.innerHTML=html||'';document.body.appendChild(e);return e}
+function fbStart(){
+ DB.settings.fbTipSeen=true;save();FB.on=true;FB.el=null;fbUi();
+ const L=fbAdd('fbLayer');L.addEventListener('click',fbTap);
+ fbAdd('fbBar',`<span style="flex:1">Touche l'endroit dont tu veux parler</span><button onclick="fbGeneral()">Général</button><button onclick="fbEnd()">Annuler</button>`);
+}
+function fbTap(e){
+ fbRm('fbPop','fbHl');const L=$('#fbLayer');L.style.pointerEvents='none';let el=document.elementFromPoint(e.clientX,e.clientY);L.style.pointerEvents='';
+ if(!el)return;if(el.closest('.tpv'))el=el.closest('.tp');
+ el=el.closest('button,a,input,select,textarea,.r,.tl,.m,.mini>div,.status,.upban,.locmain,.chip,.opt,.tp,.frow,.leg,.bar,h1,h2,h3,.hd>div,.card,.shsub,.lbl,.note')||el;
+ if(el===document.body||el.id==='app'||el.classList.contains('page')||el.id==='ov')return;
+ FB.el=el;fbHighlight(el,'Ici');const info=fbDescribe(el);
+ const r=el.getBoundingClientRect();const low=(r.top+r.bottom)/2>innerHeight/2;
+ const p=fbAdd('fbPop',`<div class="k" style="font-size:12px">${esc(info.where.join(' > '))}</div><div style="font-weight:600;margin:3px 0 10px;font-size:15px">${esc(info.label)}</div><button class="go" style="margin-top:0;height:50px;font-size:16px" onclick="fbChoose()">Commenter cet élément</button><button class="go sec" style="height:44px;margin-top:8px;font-size:15px" onclick="fbUse()">Utiliser normalement</button><div class="note" style="text-align:center">Ou touche un autre endroit</div>`);
+ if(low)p.style.top='calc(64px + env(safe-area-inset-top))';else p.style.bottom='calc(16px + env(safe-area-inset-bottom))';
+}
+function fbHighlight(el,label){fbRm('fbHl');const r=el.getBoundingClientRect();const h=fbAdd('fbHl',`<span>${esc(label)}</span>`);
+ const pd=4;Object.assign(h.style,{left:(r.left-pd)+'px',top:(r.top-pd)+'px',width:(r.width+pd*2)+'px',height:(r.height+pd*2)+'px'});
+ const sp=h.firstChild;if(r.top<34)sp.style.bottom='-26px';else sp.style.top='-26px'}
+const fbTx=s=>(s||'').replace(/\s*\n\s*/g,' · ').replace(/\s+/g,' ').replace(/^( · )+|( · )+$/g,'').trim();
+const fbShort=(s,n)=>{s=fbTx(s);n=n||60;return s.length>n?s.slice(0,n-1)+'…':s};
+function fbContext(el){const parts=[];
+ if(el&&el.closest('.tabs'))return ['Barre d\'onglets'];
+ parts.push({home:'Accueil',recap:'Récap',reglages:'Réglages'}[PAGE]);
+ if(PAGE==='recap'){if(RC.view==='months')parts.push('Liste des mois');if(RC.view==='month')parts.push(monthName(RC.ym));if(RC.view==='day'){parts.push(monthName(RC.dk.slice(0,7)));parts.push(longDate(RC.dk)+(RC.edit?' (mode correction)':''))}}
+ if(PAGE==='reglages'&&RG.view==='versions')parts.push('Versions et mises à jour');
+ if((!el||el.closest('#ov'))&&sheetOpen()){const h=document.querySelector('#ov .sh h3');parts.push('Fenêtre « '+fbShort(h?h.textContent:'',40)+' »')}
+ return parts}
+function fbLabel(el){
+ if(el.closest('.tab'))return 'Onglet « '+fbShort(el.closest('.tab').innerText)+' »';
+ if(el.matches('input,select,textarea')){const fr=el.closest('.frow');const l=fr&&fr.querySelector('label');return 'Champ « '+fbShort(l?l.innerText:(el.placeholder||el.closest('.r')&&el.closest('.r').innerText||el.type))+' »'}
+ if(el.matches('.tp'))return 'Réglage de l\'heure';
+ if(el.matches('button,a'))return 'Bouton « '+fbShort(el.getAttribute('aria-label')||el.innerText)+' »';
+ if(el.matches('.r'))return 'Ligne « '+fbShort(el.firstElementChild?el.firstElementChild.innerText:el.innerText)+' »';
+ if(el.matches('.tl'))return 'Ligne « '+fbShort(el.innerText)+' »';
+ if(el.matches('.m,.mini>div'))return 'Compteur « '+fbShort((el.querySelector('.l')||el).innerText)+' »';
+ if(el.matches('.status'))return 'Bandeau d\'état';
+ if(el.matches('h1,h2,h3'))return 'Titre « '+fbShort(el.innerText)+' »';
+ return 'Zone « '+fbShort(el.innerText,40)+' »'}
+function fbDescribe(el){return {where:fbContext(el),label:fbLabel(el),shown:el.matches('input,select,textarea')?fbShort(el.value,200):fbShort(el.innerText,200)}}
+function fbUse(){const el=FB.el;fbRm('fbPop','fbHl');const L=$('#fbLayer');if(!el)return;L.style.pointerEvents='none';
+ try{if(el.matches('input,select,textarea'))el.focus();else{el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));el.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));el.click()}}catch(e){}
+ setTimeout(()=>{const l=$('#fbLayer');if(l)l.style.pointerEvents=''},350)}
+function fbNext(){DB.settings.fbCount=(DB.settings.fbCount||0)+1;save();return DB.settings.fbCount}
+function fbChoose(){const el=FB.el;FB.info=fbDescribe(el);FB.n=fbNext();fbRm('fbPop','fbLayer','fbBar');fbHighlight(el,'Commentaire '+FB.n);
+ const r=el.getBoundingClientRect();const low=(r.top+r.bottom)/2>innerHeight/2;
+ const s=fbAdd('fbShot',`<span style="flex:1">Fais une capture d'écran (bouton latéral + volume haut), puis touche Continuer</span><button class="l" onclick="fbForm(false)">Sans capture</button><button onclick="fbForm(true)">Continuer</button>`);
+ if(low)s.style.top='calc(8px + env(safe-area-inset-top))';else s.style.bottom='calc(16px + env(safe-area-inset-bottom))'}
+function fbGeneral(){FB.el=null;FB.info={where:fbContext(null),label:'Commentaire général',shown:''};FB.n=fbNext();fbRm('fbPop','fbHl','fbLayer','fbBar');fbForm(false)}
+function fbForm(shot){FB.shot=shot;FB.type='Bug';fbRm('fbShot','fbHl');const i=FB.info;
+ const o=fbAdd('fbOv',`<div class="sh" onclick="event.stopPropagation()"><h3>Commentaire ${FB.n}</h3>
+ <div class="lbl" style="margin-top:6px">Où</div><div class="card pad" style="font-size:14px">${esc(i.where.join(' > '))}<br><b style="font-weight:600">${esc(i.label)}</b></div>
+ <div class="lbl">Type</div><div class="chips" id="fbTypes">${['Bug','Idée','Pas clair','Autre'].map(t=>`<button class="chip ${t===FB.type?'sel':''}" onclick="fbType(this,'${t}')">${t}</button>`).join('')}</div>
+ <div class="lbl">Commentaire</div><textarea class="f" id="fbTxt" placeholder="Explique ce qui se passe ou ce que tu voudrais"></textarea><div class="tpe" id="fbErr" style="text-align:left"></div>
+ ${i.shown?`<label style="display:flex;gap:10px;align-items:flex-start;margin-top:6px;font-size:14px"><input type="checkbox" id="fbShown" checked style="width:22px;height:22px;flex:none;margin:0"><span>Joindre le contenu affiché<br><span class="k">${esc(i.shown)}</span></span></label>`:''}
+ ${shot?'<div class="status" style="margin-top:12px">Dans Messages, ajoute ta capture : icône Photos, puis la dernière photo.</div>':''}
+ ${DB.settings.devTel?'':`<div class="lbl">Numéro du développeur (demandé une seule fois)</div><input class="f" id="fbTel" type="tel" placeholder="06 12 34 56 78">`}
+ <button class="go" onclick="fbSend()">Envoyer par Messages</button><button class="cancel" onclick="fbEnd()">Annuler</button></div>`);
+ fbUi()}
+function fbType(b,t){FB.type=t;document.querySelectorAll('#fbTypes .chip').forEach(c=>c.classList.toggle('sel',c===b))}
+function fbSend(){
+ const txt=($('#fbTxt').value||'').trim();const err=$('#fbErr');
+ if(!txt){err.textContent='Écris ton commentaire avant d\'envoyer';return}
+ const tin=$('#fbTel');if(tin){const v=tin.value.replace(/[^0-9+]/g,'');if(v.length<10){err.textContent='Renseigne le numéro du développeur';return}DB.settings.devTel=v}
+ const i=FB.info;const sh=$('#fbShown');const now=Date.now();
+ const body=`[Suivi activités v${VERSION}] ${FB.type.toUpperCase()} n°${FB.n}\nOù : ${i.where.join(' > ')} > ${i.label}${sh&&sh.checked&&i.shown?'\nAffiché : '+i.shown:''}\nCommentaire : ${txt}\n${new Date(now).toLocaleDateString('fr-FR')} ${fmtT(now)}${FB.shot?'\n(capture d\'écran jointe)':''}`;
+ DB.comments.push({id:uid(),n:FB.n,t:now,type:FB.type,where:i.where.join(' > ')+' > '+i.label,text:txt,body});save();
+ fbEnd();fbSms(body);toast('Messages s\'ouvre : touche la flèche pour envoyer')}
+function fbSms(body){const tel=(DB.settings.devTel||'').replace(/[^0-9+]/g,'');location.href='sms:'+tel+'&body='+encodeURIComponent(body)}
+function fbEnd(){fbRm('fbLayer','fbBar','fbPop','fbHl','fbShot','fbOv');FB.on=false;FB.el=null;fbUi()}
+function fbList(){const l=DB.comments.slice().reverse();
+ sheet(`<h3>Mes commentaires</h3>${l.length?l.map(c=>`<div class="card pad"><div style="display:flex;justify-content:space-between"><b style="font-weight:600">n°${c.n} · ${esc(c.type)}</b><span class="k">${new Date(c.t).toLocaleDateString('fr-FR')} ${fmtT(c.t)}</span></div><div class="k" style="margin:4px 0">${esc(c.where)}</div><div style="font-size:14px">${esc(c.text)}</div><button class="chip" style="margin-top:8px" onclick="fbResend('${c.id}')">Renvoyer</button></div>`).join(''):'<div class="empty">Aucun commentaire envoyé pour le moment.</div>'}<button class="go" onclick="closeSheet();fbStart()">Nouveau commentaire</button><button class="cancel" onclick="closeSheet()">Fermer</button>`)}
+function fbResend(id){const c=DB.comments.find(x=>x.id===id);if(!c)return;if(!DB.settings.devTel){toast('Renseigne d\'abord le numéro du développeur dans les Réglages');return}fbSms(c.body)}
+
 /* ---------- navigation ---------- */
 function go(p){if(p==='reglages'&&PAGE!=='reglages')RG.view='main';PAGE=p;document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id===p));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.p===p));
  if(p==='recap'&&RC.view==='day'&&!DB.days[RC.dk])RC.view='months';refresh()}
@@ -842,7 +948,8 @@ window.addEventListener('online',processPending);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(!sheetOpen())refresh();processPending()}});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if(!DB.settings.setupDone){DB.settings.seenVersion=VERSION;save();setTimeout(flowWelcome,300)}
-else if(DB.settings.seenVersion!==VERSION){const h=HISTORY[0];DB.settings.seenVersion=VERSION;save();setTimeout(()=>{if(sheetOpen())return;sheet(`<h3>Mise à jour v${h.v} installée</h3><div class="card pad">${h.notes.map(n=>`<div style="font-size:14px;padding:3px 0">· ${esc(n)}</div>`).join('')}</div><button class="go" onclick="closeSheet()">OK</button><button class="cancel" onclick="closeSheet();go('reglages');RG.view='versions';renderReg()">Voir l'historique des versions</button>`)},400)}
+else if(DB.settings.seenVersion!==VERSION){DB.settings.seenVersion=VERSION;DB.settings.updBanner=VERSION;save();renderHome()}
+fbUi();
 loadCommunes();
 processPending();
 if('serviceWorker' in navigator){

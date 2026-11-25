@@ -1,10 +1,10 @@
 {
- "version": "1.1.0",
- "date": "23/11/2026",
+ "version": "1.2.0",
+ "date": "25/11/2026",
  "notes": [
-  "Communes du 76 et du 27 enregistrées dans l'appli : commune proposée tout de suite, même sans réseau",
-  "Section Versions et mises à jour dans les Réglages, avec l'historique des versions",
-  "Bouton Rechercher une mise à jour qui affiche les nouveautés avant d'installer",
-  "Bandeau unique après chaque mise à jour"
+  "Bulle de commentaires en bas à gauche : montre l'endroit précis de l'appli et envoie ton commentaire au développeur par Messages",
+  "Capture d'écran guidée avec l'endroit entouré et numéroté",
+  "Liste « Mes commentaires » dans les Réglages",
+  "Annonce des mises à jour en petit bandeau, sans bloquer l'écran"
  ]
 }

@@ -1,5 +1,5 @@
 /* Suivi activités - service worker (indépendant de toute autre appli) */
-const VERSION = 'suivi-activites-v1.1.0';
+const VERSION = 'suivi-activites-v1.2.0';
 const PREFIX = 'suivi-activites-';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
