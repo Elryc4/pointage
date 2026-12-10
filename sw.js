@@ -1,7 +1,7 @@
 /* Suivi activités - service worker (indépendant de toute autre appli) */
-const VERSION = 'suivi-activites-v1.2.0';
+const VERSION = 'suivi-activites-v1.3.0';
 const PREFIX = 'suivi-activites-';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './rues-76.json', './rues-27.json'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)));

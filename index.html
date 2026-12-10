@@ -115,6 +115,19 @@ textarea.f{min-height:70px;resize:vertical}
 .addr{border:1px solid var(--mid);background:var(--card);border-radius:12px;padding:10px 12px;font-size:14px;width:100%;text-align:left;margin-top:6px;color:var(--t1)}
 .note{font-size:12px;color:var(--t2);margin-top:6px}
 #print{display:none}
+.ckrow{display:flex;gap:10px;align-items:center;font-size:15px;margin:10px 0}
+.ckrow input{width:22px;height:22px;margin:0;flex:none}
+.card.swcard{padding:0;overflow:hidden}
+.scroll>*{flex-shrink:0}
+.swr{position:relative;overflow:hidden;border-top:1px solid var(--soft)}
+.card.swcard .swr:first-child{border-top:0}
+.swr .tl{border-top:0;background:var(--card);position:relative;padding:10px 14px;touch-action:pan-y;cursor:pointer}
+.swbg{position:absolute;inset:0;display:flex;font-size:14px;font-weight:600;color:#fff}
+.swbg span{flex:1;display:none;align-items:center;padding:0 18px}
+.swbg.le .e{display:flex;background:var(--strong)}
+.swbg.ri .x{display:flex;background:var(--err);justify-content:flex-end}
+#undo{position:fixed;left:12px;right:12px;bottom:calc(122px + env(safe-area-inset-bottom));z-index:21;background:var(--t1);color:#fff;border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;font-size:14px}
+#undo button{border:0;border-radius:10px;padding:8px 12px;background:#fff;color:var(--t1);font-weight:600}
 #fbBtn{position:fixed;left:12px;bottom:calc(68px + env(safe-area-inset-bottom));width:46px;height:46px;border-radius:50%;border:0;background:var(--strong);color:#fff;display:flex;align-items:center;justify-content:center;z-index:9;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 #fbTip{position:fixed;left:68px;bottom:calc(66px + env(safe-area-inset-bottom));max-width:calc(100% - 82px);background:var(--t1);color:#fff;border-radius:14px;padding:10px 36px 10px 12px;font-size:13px;line-height:1.4;z-index:9}
 #fbTip::before{content:'';position:absolute;left:-7px;bottom:17px;border:7px solid transparent;border-left:0;border-right-color:var(--t1)}
@@ -167,13 +180,15 @@ textarea.f{min-height:70px;resize:vertical}
 <input type="file" id="fileIn" accept=".json,application/json" style="display:none" onchange="restoreFile(this)">
 <script>
 'use strict';
-const APP='suivi-activites', VERSION='1.2.0', KEY='suivi-activites:data', CKEY='suivi-activites:communes';
+const APP='suivi-activites', VERSION='1.3.0', KEY='suivi-activites:data', CKEY='suivi-activites:communes';
 const HISTORY=[
+ {v:'1.3.0',d:'10/12/2026',notes:['Toutes les rues du 76 et du 27 dans l\'appli : adresse complète proposée au fil de la frappe, même sans réseau','Ajouter une journée oubliée, et ajouter une activité, une pause ou un trajet dans n\'importe quelle journée','Modifier une ligne en la touchant ou en la glissant vers la droite, la supprimer en la glissant vers la gauche, avec Annuler','Créer un lieu ou changer son type pendant la saisie, sans passer par les Réglages','Trajets proposés automatiquement entre deux lieux, avec leurs km']},
  {v:'1.2.0',d:'25/11/2026',notes:['Bulle de commentaires en bas à gauche : montre l\'endroit précis de l\'appli et envoie ton commentaire au développeur par Messages','Capture d\'écran guidée avec l\'endroit entouré et numéroté','Liste « Mes commentaires » dans les Réglages','Annonce des mises à jour en petit bandeau, sans bloquer l\'écran']},
  {v:'1.1.0',d:'23/11/2026',notes:['Communes du 76 et du 27 enregistrées dans l\'appli : commune proposée tout de suite, même sans réseau','Section Versions et mises à jour dans les Réglages, avec l\'historique des versions','Bouton Rechercher une mise à jour qui affiche les nouveautés avant d\'installer','Bandeau unique après chaque mise à jour']},
  {v:'1.0.0',d:'23/11/2026',notes:['Première version : pointage de la journée, pauses, trajets et arrivées','Distance routière automatique avec témoin d\'état','Récap par mois et fiche détaillée par jour, export PDF','Lieux raccourcis, noms suggérés, sauvegarde et restauration']}
 ];
 const DEPS=['76','27'];
+/* A FAIRE v1.4 (demandé le 10/12/2026) : modularité. Renommer Domicile et Local, renommer / ajouter / masquer les types d'activité, renommer ou fusionner les noms enregistrés. */
 const KL={travail:'Lieu de travail',trajet:'Trajet',presta:'Prestation',devis:'RDV devis',equipe:'RDV équipe'};
 const KC={trajet:'#888780',presta:'#1D9E75',devis:'#7F77DD',equipe:'#D85A30',travail:'#B4B2A9'};
 const PT={travail:'Lieu de travail',client:'Client',prospect:'Prospect',autre:'Autre'};
@@ -270,7 +285,7 @@ function dayStats(d,now){
  return st;
 }
 function gpsLoc(p){if(!p)return {lat:null,lon:null,commune:'',placeId:null,pnom:''};const g=localCommune(p.lat,p.lon);return g?{lat:p.lat,lon:p.lon,commune:g,cg:true,placeId:null,pnom:''}:{lat:p.lat,lon:p.lon,commune:null,placeId:null,pnom:''}}
-function locFromPlace(p){return {lat:p.lat,lon:p.lon,commune:p.commune||'',placeId:p.id,pnom:p.nom}}
+function locFromPlace(p){return {lat:p.lat,lon:p.lon,commune:p.commune||'',adr:p.adresse&&!/^Position GPS/.test(p.adresse)?p.adresse.split(',')[0]:'',placeId:p.id,pnom:p.nom}}
 
 /* ---------- communes hors réseau ---------- */
 let COMM=(()=>{try{const c=JSON.parse(localStorage.getItem(CKEY)||'null');if(c&&c.deps)return c}catch(e){}return {deps:{},date:null}})();
@@ -289,6 +304,42 @@ async function loadCommunes(force){
 function localCommunes(lat,lon,n){const out=[];DEPS.forEach(dep=>(COMM.deps[dep]||[]).forEach(c=>{const d=dist({lat,lon},{lat:c[1],lon:c[2]});if(d<15000)out.push({nom:c[0],d})}));
  out.sort((a,b)=>a.d-b.d);const seen=new Set();return out.filter(x=>!seen.has(x.nom)&&seen.add(x.nom)).slice(0,n||9)}
 const localCommune=(lat,lon)=>{const l=localCommunes(lat,lon,1);return l[0]?l[0].nom:null};
+
+/* ---------- rues du 76 et du 27 (Base Adresse Nationale) ---------- */
+let RUES=null,RUES_P=null;
+const norm=s=>(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[-'’,.\/]/g,' ').replace(/\s+/g,' ').trim();
+function loadRues(){if(RUES)return Promise.resolve(RUES);if(RUES_P)return RUES_P;
+ RUES_P=Promise.all(DEPS.map(dp=>fetch('./rues-'+dp+'.json').then(r=>r.ok?r.json():null).catch(()=>null))).then(arr=>{
+  const L=[];let ch=false;
+  arr.forEach(j=>{if(!j||!j.c)return;const cl=[];j.c.forEach(([ins,nom,cp,st])=>{let la=0,lo=0;const cn=norm(nom);
+    st.forEach(s=>{const lat=s[1]/1e4,lon=s[2]/1e4;la+=lat;lo+=lon;L.push({s:s[0],n:norm(s[0]),c:nom,cn,cp:s[3]||cp,lat,lon})});
+    if(st.length)cl.push([nom,+(la/st.length).toFixed(5),+(lo/st.length).toFixed(5)])});
+   if(!(COMM.deps[j.d]||[]).length&&cl.length){COMM.deps[j.d]=cl;ch=true}});
+  if(ch){COMM.date=COMM.date||Date.now();try{localStorage.setItem(CKEY,JSON.stringify(COMM))}catch(e){}}
+  RUES=L.length?L:null;RUES_P=null;return RUES});
+ return RUES_P}
+function searchRues(q,pos,n){if(!RUES)return [];const m=q.match(/^\s*(\d+\s*(?:bis|ter)?)\s*,?\s+(.*)$/i);const num=m?m[1].replace(/\s+/g,' ').trim():'';
+ const rest=norm(m?m[2]:q);if(rest.length<2)return [];const w=rest.split(' ').filter(x=>x.length>1||/\d/.test(x));if(!w.length)return [];const out=[];
+ for(const r of RUES){const hay=r.n+' '+r.cn;let ok=true;for(const x of w){if(!hay.includes(x)){ok=false;break}}if(!ok)continue;
+  let sc=0;for(const x of w){if(r.n.startsWith(x)||r.n.includes(' '+x))sc+=1;if(r.cn.startsWith(x))sc+=1.2}if(pos&&pos.lat!=null)sc+=Math.max(0,3-dist(pos,r)/8000);out.push({r,sc})}
+ out.sort((a,b)=>b.sc-a.sc);return out.slice(0,n||8).map(({r})=>({label:(num?num+' ':'')+r.s+', '+r.cp+' '+r.c,street:(num?num+' ':'')+r.s,city:r.c,cp:r.cp,lat:r.lat,lon:r.lon}))}
+function nearestStreet(lat,lon){if(!RUES||lat==null)return null;let b=null,bd=1e9;for(const r of RUES){if(Math.abs(r.lat-lat)>0.01||Math.abs(r.lon-lon)>0.015)continue;const d=dist({lat,lon},r);if(d<bd){bd=d;b=r}}return b&&bd<500?{street:b.s,city:b.c,cp:b.cp}:null}
+
+/* champ d'adresse réutilisable */
+const AW={};let AW_T=null;
+function awInit(id,o){AW[id]=Object.assign({res:[]},o)}
+function awHtml(id,ph){return `<input class="f" id="aw_${id}" placeholder="${esc(ph||'Adresse ou rue')}" autocomplete="off" oninput="awInput('${id}')"><div id="awr_${id}"></div>`}
+function awInput(id){const inp=$('#aw_'+id);if(!inp)return;const q=inp.value;const st=AW[id];const box=$('#awr_'+id);
+ if(q.trim().length<2){st.res=[];box.innerHTML='';return}
+ loadRues().then(()=>{if(!$('#aw_'+id)||$('#aw_'+id).value!==q)return;const nq=norm(q);
+  const pl=st.places?DB.places.filter(p=>!p.archive&&norm(p.nom+' '+(p.adresse||'')+' '+(p.commune||'')).includes(nq)).slice(0,4).map(p=>({label:p.nom,sub:p.adresse||p.commune||'',place:p.id})):[];
+  st.res=[...pl,...searchRues(q,st.pos||lastPos,8)];awShow(id);
+  clearTimeout(AW_T);if(navigator.onLine&&q.trim().length>=5)AW_T=setTimeout(async()=>{try{const r=await searchAddr(q);if(!$('#aw_'+id)||$('#aw_'+id).value!==q)return;
+   const ex=new Set(st.res.map(x=>norm(x.street||x.label)));r.forEach(x=>{if(!ex.has(norm(x.street)))st.res.push(Object.assign(x,{web:true}))});awShow(id)}catch(e){}},500)})}
+function awShow(id){const st=AW[id];const box=$('#awr_'+id);if(!box)return;
+ box.innerHTML=st.res.length?st.res.map((x,i)=>`<button class="addr" onclick="awPick('${id}',${i})">${x.place?`<b style="font-weight:600">${esc(x.label)}</b> <span class="k">lieu enregistré</span>`:esc(x.label)}${x.sub?`<br><span class="k">${esc(x.sub)}</span>`:''}</button>`).join(''):'<div class="note">Aucune adresse trouvée. Essaie avec moins de mots.</div>'}
+function awPick(id,i){const st=AW[id];const x=st.res[i];if(!x)return;st.onPick&&st.onPick(x)}
+function awLoc(x){if(x.place)return locFromPlace(placeById(x.place));return {lat:x.lat,lon:x.lon,commune:x.city||'',adr:x.street||'',cp:x.cp||'',placeId:null,pnom:''}}
 
 /* ---------- GPS et réseau ---------- */
 let lastPos=null;
@@ -311,7 +362,7 @@ async function nearbyCommunes(lat,lon,main){
 }
 async function routeKm(a,b){const j=await fetchJ(`https://router.project-osrm.org/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=false`,10000);if(j&&j.code==='Ok'&&j.routes&&j.routes[0])return j.routes[0].distance/1000;return null}
 async function searchAddr(q){let j;try{j=await fetchJ('https://data.geopf.fr/geocodage/search?limit=6&q='+encodeURIComponent(q))}catch(e){j=await fetchJ('https://api-adresse.data.gouv.fr/search/?limit=6&q='+encodeURIComponent(q))}
- return ((j&&j.features)||[]).map(f=>({label:f.properties.label,city:f.properties.city||'',lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]}))}
+ return ((j&&j.features)||[]).map(f=>({label:f.properties.label,street:f.properties.name||f.properties.label,city:f.properties.city||'',cp:f.properties.postcode||'',lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]}))}
 async function computeKm(s){
  if(s.ks==='man')return;
  const a=s.from,b=s.to;
@@ -346,7 +397,7 @@ function recordName(kind,nom,loc,t){nom=nom.trim();if(!nom)return;let n=DB.names
 
 /* ---------- fenêtres ---------- */
 let SHEET_LOCK=false;
-function sheet(html){const o=$('#ov');o.innerHTML=`<div class="sh">${html}</div>`;o.classList.add('on');fbUi()}
+function sheet(html){const ub=$('#undo');if(ub)ub.remove();const o=$('#ov');o.innerHTML=`<div class="sh">${html}</div>`;o.classList.add('on');fbUi()}
 function closeSheet(){const o=$('#ov');o.classList.remove('on');o.innerHTML='';TP=null;FL=null;SHEET_LOCK=false;refresh();fbUi()}
 const sheetOpen=()=>$('#ov').classList.contains('on');
 
@@ -433,7 +484,7 @@ function flowArrivee(){
  renderArr1();
  getPos().then(async pos=>{if(!FL)return;FL.pos=pos;FL.posDone=true;
   const fav=nearPlaces(pos)[0];if(fav&&!FL.kind){FL.sugKind=fav.activite;renderArr1(true)}
-  if(pos){const lc=localCommunes(pos.lat,pos.lon,9);if(lc.length){FL.commune=lc[0].nom;FL.cg=true;FL.nearby=lc.slice(1).map(x=>x.nom)}}
+  if(pos){await loadRues();if(!FL)return;FL.street=nearestStreet(pos.lat,pos.lon);const lc=localCommunes(pos.lat,pos.lon,9);if(lc.length){FL.commune=lc[0].nom;FL.cg=true;FL.nearby=lc.slice(1).map(x=>x.nom)}}
   if(FL.kind)renderArr2();
   if(pos&&navigator.onLine){let c=null;try{c=await communeAt(pos.lat,pos.lon)}catch(e){}if(!FL)return;
    if(c){if(FL.locSel==='n:'+c)FL.locSel='c:main';FL.commune=c;FL.cg=false;FL.nearby=(FL.nearby||[]).filter(n=>n!==c)}else if(FL.commune===undefined)FL.commune=null;
@@ -450,7 +501,7 @@ function renderArr1(keepTime){
 }
 function arrKind(k){if(!tpOk())return;FL.t=TP.t;FL.kind=k;FL.name='';FL.locSel=null;renderArr2()}
 function renderArr2(){
- if(!FL||!FL.kind)return;const k=FL.kind;const t=FL.t;
+ if(!FL||!FL.kind)return;if($('#ov .sh')&&document.getElementById('ar_sp'))arrSpSave();const k=FL.kind;const t=FL.t;
  if(k==='travail'){
   const wp=workPlaces();const near=nearPlaces(FL.pos,p=>p.type==='travail')[0];
   sheet(`<h3>Lieu de travail</h3><div class="shsub">Arrivée à ${fmtT(t)}</div>${placeBtns(wp,near?near.id:'','arrWork')}<button class="cancel" onclick="FL.kind=null;renderArr1(true);TP.t=FL.t;tpUpd()">Retour</button>`);
@@ -459,9 +510,10 @@ function renderArr2(){
  const favs=nearPlaces(FL.pos,p=>p.type!=='travail');
  const opts=[];favs.forEach(p=>opts.push({id:'p:'+p.id,lab:p.nom,sub:(p.type==='autre'&&p.typeLibre?p.typeLibre:PT[p.type])+(p.commune?' · '+p.commune:''),loc:()=>locFromPlace(p)}));
  const pos=FL.pos;
- if(pos){const cm=FL.commune;const cg=FL.cg;opts.push({id:'c:main',lab:cm?cm:(cm===undefined&&navigator.onLine?'Recherche de la commune…':'Position enregistrée'),sub:cm?(cg?'commune la plus proche'+(navigator.onLine?', vérification…':''):'trouvée par le GPS'):(navigator.onLine?'':'hors réseau, la commune viendra plus tard'),loc:()=>cm&&cg?{lat:pos.lat,lon:pos.lon,commune:cm,cg:true,placeId:null,pnom:''}:{lat:pos.lat,lon:pos.lon,commune:cm?cm:null,placeId:null,pnom:''}})}
+ if(pos){const cm=FL.commune;const cg=FL.cg;opts.push({id:'c:main',lab:cm?cm:(cm===undefined&&navigator.onLine?'Recherche de la commune…':'Position enregistrée'),sub:cm?((FL.street?'près de '+FL.street.street+(cg?'':' · GPS'):(cg?'commune la plus proche':'trouvée par le GPS'))+(cg&&navigator.onLine?', vérification…':'')):(navigator.onLine?'':'hors réseau, la commune viendra plus tard'),loc:()=>{const l=cm&&cg?{lat:pos.lat,lon:pos.lon,commune:cm,cg:true,placeId:null,pnom:''}:{lat:pos.lat,lon:pos.lon,commune:cm?cm:null,placeId:null,pnom:''};if(FL.street){l.adr=FL.street.street;l.cp=FL.street.cp}return l}})}
  else if(!FL.posDone)opts.push({id:'c:wait',lab:'Recherche de la position…',sub:'',loc:()=>null});
  else opts.push({id:'c:none',lab:'Position introuvable',sub:'les km seront à saisir',loc:()=>({lat:null,lon:null,commune:'',placeId:null,pnom:''})});
+ if(FL.addrLoc)opts.unshift({id:'a:',lab:FL.addrLoc.adr||FL.addrLoc.commune,sub:'adresse saisie · '+(FL.addrLoc.commune||''),loc:()=>clone(FL.addrLoc)});
  if(FL.locSel&&FL.locSel.startsWith('p:')&&!opts.find(o=>o.id===FL.locSel)){const p=placeById(FL.locSel.slice(2));if(p)opts.unshift({id:'p:'+p.id,lab:p.nom,sub:(p.type==='autre'&&p.typeLibre?p.typeLibre:PT[p.type])+(p.commune?' · '+p.commune:''),loc:()=>locFromPlace(p)})}
  if(!FL.locSel||!opts.find(o=>o.id===FL.locSel)&&!FL.locSel.startsWith('n:'))FL.locSel=opts[0].id;
  FL.opts=opts;
@@ -472,14 +524,18 @@ function renderArr2(){
  <div class="lbl">Lieu</div>
  ${opts.map(o=>`<button class="locmain ${FL.locSel===o.id?'sel':''}" onclick="arrLoc('${o.id}')"><span>${esc(o.lab)}<small>${esc(o.sub)}</small></span>${FL.locSel===o.id?ic('check',22):''}</button>`).join('')}
  ${nearby.length?`<div class="chips">${nearby.map(n=>`<button class="chip ${FL.locSel==='n:'+n?'sel':''}" onclick="arrLoc('n:'+${JSON.stringify(n).replace(/"/g,'&quot;')})">${esc(n)}</button>`).join('')}</div>`:''}
- <button class="chip" style="margin-top:8px" onclick="arrAllPlaces()">Autres lieux enregistrés</button><div id="allPl"></div>
+ <div class="chips" style="margin-top:8px"><button class="chip" onclick="arrAllPlaces()">Autres lieux enregistrés</button><button class="chip" onclick="$('#arAw').classList.remove('hide');$('#aw_ar').focus()">Saisir une adresse</button></div><div id="allPl"></div>
+ <div id="arAw" class="hide" style="margin-top:8px">${awHtml('ar','Adresse ou rue')}</div>
+ ${(()=>{const o=opts.find(o=>o.id===FL.locSel);const l=o&&o.loc?o.loc():null;return l?'<div style="margin-top:10px">'+spHtml('ar',l,k,FL.spv)+'</div>':''})()}
  <div class="lbl">Nom (facultatif)</div>
  ${top.length?`<div class="grid2" style="margin-bottom:8px">${top.map(n=>`<button class="opt ${nameVal===n?'sel':''}" onclick="arrName(${JSON.stringify(n).replace(/"/g,'&quot;')})">${esc(n)}</button>`).join('')}</div>`:''}
  <input class="f" id="nmIn" list="nmList" placeholder="Saisir un nom" value="${esc(nameVal)}" oninput="FL.name=this.value" autocomplete="off">
  <datalist id="nmList">${sugg.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
  <button class="go" onclick="okArrivee()">Valider</button><button class="cancel" onclick="FL.kind=null;renderArr1(true);TP.t=FL.t;tpUpd()">Retour</button>`);
+ awInit('ar',{places:true,pos:FL.pos,onPick:x=>{arrSpSave();const l=awLoc(x);if(l.placeId){FL.addrLoc=null;FL.locSel='p:'+l.placeId}else{FL.addrLoc=l;FL.locSel='a:'}FL.spv={};renderArr2()}});
 }
-function arrLoc(id){FL.locSel=id;renderArr2()}
+function arrSpSave(){FL.spv=FL.spv||{};['sp','spn','spt','spc','ept'].forEach(k=>{const e=document.getElementById('ar_'+k);if(e)FL.spv[k]=e.type==='checkbox'?e.checked:e.value});const n=document.getElementById('nmIn');if(n)FL.name=n.value}
+function arrLoc(id){arrSpSave();FL.locSel=id;FL.spv={};renderArr2()}
 function arrName(n){FL.name=FL.name===n?'':n;renderArr2()}
 function arrAllPlaces(){const l=DB.places.filter(p=>!p.archive&&p.type!=='travail');const b=$('#allPl');
  b.innerHTML=l.length?`<div class="card" style="margin-top:8px">${l.map(p=>`<div class="r tap" onclick="arrLoc('p:${p.id}');"><span>${esc(p.nom)}</span><span class="rt">${esc(p.commune||'')}</span></div>`).join('')}</div>`:'<div class="note">Aucun lieu client ou prospect enregistré. Ajoute-les dans Réglages.</div>'}
@@ -490,6 +546,8 @@ function okArrivee(){
  else if(sel.startsWith('n:')){const p=FL.pos;loc={lat:p?p.lat:null,lon:p?p.lon:null,commune:sel.slice(2),placeId:null,pnom:''}}
  else{const o=FL.opts.find(o=>o.id===sel);loc=o?o.loc():null}
  if(!loc){toast('Position en cours de recherche, patiente un instant');return}
+ const nm=document.getElementById('nmIn');if(nm)FL.name=nm.value;
+ loc=spApply('ar',loc,FL.kind,(FL.name||'').trim());
  finishArrival(loc);
 }
 function finishArrival(loc){
@@ -569,8 +627,8 @@ function renderRecap(){
  const el=$('#recap');
  if(RC.view==='months'){
   const ms=monthKeys();
-  if(!ms.length){el.innerHTML=`<div class="ptop"><h2>Récap</h2></div><div class="empty">Aucune journée enregistrée.<br>Les mois apparaîtront ici dès le premier pointage.</div>`;return}
-  el.innerHTML=`<div class="ptop"><h2>Récap</h2></div><div class="card">${ms.map(ym=>{const M=monthStats(ym);return `<div class="r tap" onclick="RC.view='month';RC.ym='${ym}';RC.expT=false;renderRecap();el0()"><span><b style="font-weight:600">${monthName(ym)}</b><br><span class="k">${M.jours} j · ${fmtD(M.travail)} · ${fmtKm(M.trajKm)} km · ${M.k.presta.n} presta${M.k.presta.n>1?'s':''}</span></span>${ic('chev',18)}</div>`}).join('')}</div>`;
+  if(!ms.length){el.innerHTML=`<div class="ptop"><h2>Récap</h2></div><button class="go sec" style="margin:0 0 12px" onclick="addDayFlow()">+ Ajouter une journée oubliée</button><div class="empty">Aucune journée enregistrée.<br>Les mois apparaîtront ici dès le premier pointage.</div>`;return}
+  el.innerHTML=`<div class="ptop"><h2>Récap</h2></div><button class="go sec" style="margin:0 0 12px" onclick="addDayFlow()">+ Ajouter une journée oubliée</button><div class="card">${ms.map(ym=>{const M=monthStats(ym);return `<div class="r tap" onclick="RC.view='month';RC.ym='${ym}';RC.expT=false;renderRecap();el0()"><span><b style="font-weight:600">${monthName(ym)}</b><br><span class="k">${M.jours} j · ${fmtD(M.travail)} · ${fmtKm(M.trajKm)} km · ${M.k.presta.n} presta${M.k.presta.n>1?'s':''}</span></span>${ic('chev',18)}</div>`}).join('')}</div>`;
   return;
  }
  if(RC.view==='month'){
@@ -599,8 +657,8 @@ function renderRecap(){
   <div class="leg">${kinds.map(k=>`<span><i style="background:${KC[k]}"></i>${k==='travail'?'Lieu de trav.':KL[k]} ${Math.round(M.k[k].dur/tot*100)} %</span>`).join('')}</div></div>
   ${lieux.length?`<div class="sec-t">Lieux les plus fréquents</div><div class="card">${lieux.map(([n,v])=>`<div class="r"><span>${esc(n)}</span><span class="rt">${v} fois</span></div>`).join('')}</div>`:''}
   <div class="sec-t">Jours travaillés</div>
-  <div class="card">${M.days.slice().reverse().map(x=>`<div class="r tap" onclick="RC.view='day';RC.dk='${x.k}';RC.edit=false;renderRecap();el0()"><span>${shortDay(x.k)}</span><span class="rt">${fmtT(x.d.t0)} - ${x.d.t1!=null?fmtT(x.d.t1):'en cours'} · ${fmtD(x.st.travail)} · ${fmtKm(x.st.trajKm)} km</span>${ic('chev',16)}</div>`).join('')}</div>
-  <button class="go sec" onclick="exportPDF('${ym}')">Export PDF</button>`
+  <div class="card">${M.days.slice().reverse().map(x=>`<div class="r tap" onclick="RC.view='day';RC.dk='${x.k}';renderRecap();el0()"><span>${shortDay(x.k)}</span><span class="rt">${fmtT(x.d.t0)} - ${x.d.t1!=null?fmtT(x.d.t1):'en cours'} · ${fmtD(x.st.travail)} · ${fmtKm(x.st.trajKm)} km</span>${ic('chev',16)}</div>`).join('')}</div>
+  <button class="go sec" onclick="addDayFlow()">+ Ajouter une journée oubliée</button><button class="go sec" onclick="exportPDF('${ym}')">Export PDF</button>`
   :`<div class="empty">Aucune journée ce mois-ci.</div>`}`;
   return;
  }
@@ -610,20 +668,24 @@ function el0(){$('#recap').scrollTop=0}
 function moveMonth(n){const [y,m]=RC.ym.split('-').map(Number);const d=new Date(y,m-1+n,1);RC.ym=d.getFullYear()+'-'+pad(d.getMonth()+1);RC.expT=false;renderRecap()}
 function kmCell(s){if(s.t1==null)return 'en cours';const km=s.km!=null?fmtKm(s.km)+' km':'– km';
  if(s.ks==='man')return km+PEN;const col=s.ks==='ok'?'var(--ok)':s.ks==='err'?'var(--err)':'var(--wait)';return km+`<span class="dot" style="background:${col}"></span>`}
+const swRow=(act,inner,canDel)=>`<div class="swr" data-act="${act}" data-del="${canDel?1:0}"><div class="swbg"><span class="e">Modifier</span><span class="x">Supprimer</span></div>${inner}</div>`;
+function firstLoc(d){const s=d.segs[0];return s?(s.k==='trajet'?s.from:s.loc):null}
+function lastLoc(d){const s=d.segs[d.segs.length-1];return s?(s.k==='trajet'?s.to:s.loc):null}
 function renderDay(){
  const dk=RC.dk;const d=DB.days[dk];if(!d){RC.view='month';return renderRecap()}
- const now=Date.now();const st=dayStats(d,now);const E=RC.edit;const items=[];
- items.push({t:d.t0,o:0,h:`<div class="tl ${E?'ed':''}" ${E?`onclick="editDayEdge('start')"`:''}><span class="k">${fmtT(d.t0)}</span><span class="lb" style="font-weight:600">Début de journée</span><span class="rt k">${esc(locName(d.segs[0]&&d.segs[0].loc))}</span></div>`});
- d.segs.forEach((s,i)=>{const e=segEnd(d,s,now);if(s.k==='travail'&&e-s.t0<60000&&!E)return;
+ const now=Date.now();const st=dayStats(d,now);const items=[];
+ items.push({t:d.t0,o:0,h:swRow('start',`<div class="tl"><span class="k">${fmtT(d.t0)}</span><span class="lb" style="font-weight:600">Début de journée</span><span class="rt k">${esc(locName(firstLoc(d)))}</span></div>`,false)});
+ d.segs.forEach(s=>{const e=segEnd(d,s,now);if(s.k==='travail'&&e-s.t0<60000)return;
   const right=s.k==='trajet'?`${fmtD(segNet(d,s,now))} · ${kmCell(s)}`:fmtD(segNet(d,s,now))+(s.t1==null&&d.t1==null?' <span class="k">en cours</span>':'');
-  const sub=s.k==='trajet'?segLabel(s):segLabel(s);
-  items.push({t:s.t0,o:1,h:`<div class="tl ${E?'ed':''}" ${E?`onclick="editSeg('${s.id}')"`:''}><span class="k">${fmtT(s.t0)}</span><span class="lb">${KL[s.k]}<br><span class="k">${esc(sub)}</span></span><span class="rt">${right}</span></div>`})});
- d.pauses.forEach((p,i)=>items.push({t:p.t0,o:2,h:`<div class="tl ${E?'ed':''}" ${E?`onclick="editPause(${i})"`:''}><span class="k">${fmtT(p.t0)}</span><span class="lb">Pause${p.auto?'<br><span class="k">entre deux reprises</span>':''}</span><span class="rt">${fmtD((p.t1??now)-p.t0)}${p.t1==null?' <span class="k">en cours</span>':''}</span></div>`}));
- if(d.t1!=null)items.push({t:d.t1,o:3,h:`<div class="tl ${E?'ed':''}" ${E?`onclick="editDayEdge('end')"`:''}><span class="k">${fmtT(d.t1)}</span><span class="lb" style="font-weight:600">Fin de journée</span><span class="rt k">${esc(locName((()=>{const l=d.segs[d.segs.length-1];return l?(l.k==='trajet'?l.to:l.loc):null})()))}</span></div>`});
+  const adr=s.k!=='trajet'&&s.loc&&s.loc.adr?`<br><span class="k" style="font-size:12px">${esc(s.loc.adr)}</span>`:'';
+  items.push({t:s.t0,o:1,h:swRow('seg:'+s.id,`<div class="tl"><span class="k">${fmtT(s.t0)}</span><span class="lb">${KL[s.k]}<br><span class="k">${esc(segLabel(s))}</span>${adr}</span><span class="rt">${right}</span></div>`,true)})});
+ d.pauses.forEach((p,i)=>items.push({t:p.t0,o:2,h:swRow('pause:'+i,`<div class="tl"><span class="k">${fmtT(p.t0)}</span><span class="lb">Pause${p.auto?'<br><span class="k">entre deux reprises</span>':''}</span><span class="rt">${fmtD((p.t1??now)-p.t0)}${p.t1==null?' <span class="k">en cours</span>':''}</span></div>`,true)}));
+ if(d.t1!=null)items.push({t:d.t1,o:3,h:swRow('end',`<div class="tl"><span class="k">${fmtT(d.t1)}</span><span class="lb" style="font-weight:600">Fin de journée</span><span class="rt k">${esc(locName(lastLoc(d)))}</span></div>`,false)});
  items.sort((a,b)=>a.t-b.t||a.o-b.o);
- $('#recap').innerHTML=`<div class="ptop"><button class="icb" onclick="RC.view='month';RC.ym='${dk.slice(0,7)}';renderRecap()" aria-label="Retour">${ic('back',20)}</button><h2>${longDate(dk)}</h2><button class="icb" style="${E?'background:var(--strong);color:#fff':''}" onclick="RC.edit=!RC.edit;renderRecap()" aria-label="Modifier">${ic('pen',18)}</button></div>
- ${E?'<div class="status" style="margin-bottom:10px">Mode correction : touche une ligne pour la modifier</div>':''}
- <div class="card">${items.map(x=>x.h).join('')}</div>
+ $('#recap').innerHTML=`<div class="ptop"><button class="icb" onclick="RC.view='month';RC.ym='${dk.slice(0,7)}';renderRecap()" aria-label="Retour">${ic('back',20)}</button><h2>${longDate(dk)}</h2><span style="width:40px"></span></div>
+ <div class="card swcard">${items.map(x=>x.h).join('')}</div>
+ <div class="note" style="margin:-4px 2px 10px">Touche une ligne pour la modifier, ou glisse-la vers la droite. Glisse-la vers la gauche pour la supprimer.</div>
+ <button class="go" style="margin-top:0" onclick="efOpen(null)">+ Ajouter une activité</button>
  <div class="sec-t">Total du jour</div>
  <div class="metrics">
   <div class="m"><div class="l">Travail</div><div class="v">${fmtD(st.travail)}</div><div class="s">Amplitude ${fmtD(st.ampl)}</div></div>
@@ -638,56 +700,183 @@ function renderDay(){
   <div class="r"><span>Lieu de travail</span><span class="rt">${fmtD(st.k.travail.dur)}</span></div>
  </div>
  <div class="leg" style="padding:0 2px 10px"><span><i style="background:var(--ok)"></i>km validés</span><span><i style="background:var(--wait)"></i>en attente de réseau</span><span><i style="background:var(--err)"></i>erreur, à corriger</span></div>
- ${E?`<button class="go danger" onclick="delDay()">Supprimer cette journée</button>`:''}`;
+ <button class="go danger" onclick="delDay()">Supprimer cette journée</button>`;
+ document.querySelectorAll('#recap .swr').forEach(bindSwipe);
 }
+
+/* glissements */
+function bindSwipe(row){const tl=row.querySelector('.tl');let x0=0,y0=0,dx=0,on=false,dir=0,id=null;
+ const bg=row.querySelector('.swbg');
+ row.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;dx=0;on=true;dir=0;id=e.pointerId;tl.style.transition='none'});
+ row.addEventListener('pointermove',e=>{if(!on||e.pointerId!==id)return;const mx=e.clientX-x0,my=e.clientY-y0;
+  if(!dir){if(Math.abs(mx)>10&&Math.abs(mx)>Math.abs(my)*1.3){dir=1;try{row.setPointerCapture(id)}catch(_){}}else if(Math.abs(my)>10){on=false;return}else return}
+  dx=mx;if(dx<0&&row.dataset.del!=='1')dx=Math.max(dx,-30);tl.style.transform=`translateX(${dx}px)`;bg.className='swbg '+(dx>0?'le':'ri')});
+ const end=()=>{if(!on)return;on=false;tl.style.transition='transform .2s';
+  if(!dir){tl.style.transform='';swAct(row.dataset.act,'edit');return}
+  if(dx>80){tl.style.transform='';swAct(row.dataset.act,'edit')}
+  else if(dx<-80&&row.dataset.del==='1'){tl.style.transform='translateX(-110%)';setTimeout(()=>swAct(row.dataset.act,'del'),180)}
+  else tl.style.transform=''};
+ row.addEventListener('pointerup',end);row.addEventListener('pointercancel',()=>{on=false;tl.style.transition='transform .2s';tl.style.transform=''})}
+function swAct(act,what){const d=curD();if(!d)return;
+ if(act==='start'||act==='end'){editDayEdge(act);return}
+ const [type,id]=act.split(':');
+ if(what==='edit'){if(type==='seg')efOpen({seg:id});else efOpen({pause:+id});return}
+ const snap=JSON.stringify(d);
+ if(type==='seg'){if(d.segs.length<=1){toast('Supprime plutôt la journée entière');renderRecap();return}const i=d.segs.findIndex(s=>s.id===id);if(i<0)return;const s=d.segs[i];let n=1,st=i;if(s.k!=='trajet'&&i>0&&d.segs[i-1].k==='trajet'&&d.segs.length>2){st=i-1;n=2}d.segs.splice(st,n);normDay(d);fixTrajets(d);if(n===2){save();renderRecap();undoBar('Ligne et trajet d\'accès supprimés',()=>{DB.days[RC.dk]=JSON.parse(snap);save();renderRecap()});kmPending(d);return}}
+ else d.pauses.splice(+id,1);
+ save();renderRecap();undoBar('Ligne supprimée',()=>{DB.days[RC.dk]=JSON.parse(snap);save();renderRecap()});kmPending(d)}
+let UNDO_T=null;
+function undoBar(msg,fn){let b=$('#undo');if(b)b.remove();b=document.createElement('div');b.id='undo';b.innerHTML=`<span style="flex:1">${esc(msg)}</span><button>Annuler</button>`;document.body.appendChild(b);
+ b.querySelector('button').onclick=()=>{clearTimeout(UNDO_T);b.remove();fn();toast('Rétabli')};clearTimeout(UNDO_T);UNDO_T=setTimeout(()=>b.remove(),6000)}
+
+/* moteur de saisie après coup */
+const clone=o=>o==null?o:JSON.parse(JSON.stringify(o));
+function segEndAbs(d,s){return s.t1??(d.t1??Date.now())}
+function carve(d,x,y){const out=[];for(const s of d.segs){const e=segEndAbs(d,s);if(e<=x||s.t0>=y){out.push(s);continue}
+  if(s.t0<x&&e>y){const t1=s.t1;s.t1=x;out.push(s);const t=clone(s);t.id=uid();t.t0=y;t.t1=t1;if(t.k==='trajet'&&t.ks!=='man'){t.km=null;t.ks='pend';s.km=null;s.ks='pend'}out.push(t)}
+  else if(s.t0<x){s.t1=x;out.push(s)}else if(e>y){s.t0=y;out.push(s)}}
+ d.segs=out}
+function newTrajet(t0,t1,km){return {id:uid(),k:'trajet',t0,t1,from:null,to:null,km:km??null,ks:km!=null?'man':'pend'}}
+function insertAct(d,o){let a=o.a,b=o.b;
+ if(b==null){const cov=d.segs.find(s=>s.t0<=a&&segEndAbs(d,s)>a);b=cov?segEndAbs(d,cov):(d.t1??Math.max(Date.now(),a+60000));if(b<=a)b=a+60000}
+ const x=a-(o.tb||0)*60000,y=b+(o.ta||0)*60000;
+ carve(d,x,y);
+ if(o.tb)d.segs.push(newTrajet(x,a));
+ d.segs.push(o.k==='trajet'?newTrajet(a,b,o.km):{id:uid(),k:o.k,t0:a,t1:b,loc:o.loc,name:o.name||''});
+ if(o.ta)d.segs.push(newTrajet(b,y));
+ if(x<d.t0)d.t0=x;if(d.t1!=null&&y>d.t1)d.t1=y;
+}
+function normDay(d){
+ d.segs.sort((p,q)=>p.t0-q.t0);
+ d.segs=d.segs.filter(s=>s.t1==null||s.t1>s.t0);
+ if(!d.segs.length)return;
+ if(d.segs[0].t0<d.t0)d.t0=d.segs[0].t0;d.segs[0].t0=d.t0;
+ for(let i=0;i<d.segs.length-1;i++)d.segs[i].t1=d.segs[i+1].t0;
+ const last=d.segs[d.segs.length-1];if(d.t1!=null){if(d.t1<last.t0)d.t1=last.t0+60000;last.t1=d.t1}else last.t1=null;
+ const m=[];for(const s of d.segs){const p=m[m.length-1];if(p&&s.k!=='trajet'&&p.k===s.k&&locName(p.loc)===locName(s.loc)&&(p.name||'')===(s.name||'')){p.t1=s.t1}else m.push(s)}d.segs=m;
+ d.pauses=d.pauses.filter(p=>p.t1==null||p.t1>p.t0).sort((p,q)=>p.t0-q.t0);
+}
+const sameLoc=(a,b)=>(!a&&!b)||(!!a&&!!b&&a.lat===b.lat&&a.lon===b.lon&&(a.placeId||null)===(b.placeId||null)&&locName(a)===locName(b));
+function fixTrajets(d){const S=d.segs;S.forEach((s,i)=>{if(s.k!=='trajet')return;
+ let prev=null,next=null;for(let j=i-1;j>=0;j--)if(S[j].k!=='trajet'){prev=S[j];break}for(let j=i+1;j<S.length;j++)if(S[j].k!=='trajet'){next=S[j];break}
+ const nf=prev?clone(prev.loc):s.from,nt=next?clone(next.loc):s.to;
+ if(!sameLoc(nf,s.from)||!sameLoc(nt,s.to)){s.from=nf;s.to=nt;if(s.ks!=='man'){s.ks='pend';s.km=null}}})}
+function kmPending(d){d.segs.forEach(s=>{if(s.k==='trajet'&&s.t1!=null&&(s.ks==='pend'||s.ks==='wait'))computeKm(s).then(()=>{save();refresh()})})}
+function estTraj(a,b){if(!a||!b||a.lat==null||b.lat==null)return 0;const km=dist(a,b)*1.3/1000;if(km<0.3)return 0;return Math.max(5,Math.round(km/45*60/5)*5)}
+
+/* formulaire activité (ajout / modification) */
+let EF=null;
+const EFK=[['travail','Lieu de travail'],['presta','Prestation'],['devis','RDV devis'],['equipe','RDV équipe'],['trajet','Trajet'],['pause','Pause']];
+function efOpen(ref){const d=curD();if(!d)return;
+ EF={mode:ref?'edit':'add',ref,k:'presta',loc:null,name:'',a:null,b:null,next:true,tb:null,ta:null,tbTouched:false,taTouched:false,km:null,spv:{}};
+ if(ref&&ref.seg){const s=d.segs.find(x=>x.id===ref.seg);if(!s)return;EF.k=s.k;EF.a=s.t0;EF.b=segEndAbs(d,s);EF.next=false;EF.loc=clone(s.loc)||null;EF.name=s.name||'';EF.km=s.ks==='man'?s.km:null;EF.tb=0;EF.ta=0}
+ else if(ref&&ref.pause!=null){const p=d.pauses[ref.pause];EF.k='pause';EF.a=p.t0;EF.b=p.t1??Date.now();EF.next=false}
+ else{const lastNT=[...d.segs].reverse().find(s=>s.k!=='trajet');EF.a=minute(Math.min((d.t1??Date.now())-30*60000,Math.max(d.t0,(lastNT?lastNT.t0:d.t0)+60*60000)));if(EF.a<d.t0)EF.a=d.t0}
+ renderEF()}
+function efPrevLoc(d,t){let l=null;for(const s of d.segs){if(s.t0>=t)break;if(s.k!=='trajet'&&s.loc)l=s.loc}return l}
+function efNextLoc(d,t){for(const s of d.segs){if(s.t0>=t&&s.k!=='trajet'&&s.loc)return s.loc}return null}
+function efSync(){const g=i=>{const e=document.getElementById(i);return e?e:null};
+ const a=g('ef_a'),b=g('ef_b'),nx=g('ef_nx'),nm=g('ef_nm'),tb=g('ef_tb'),ta=g('ef_ta'),km=g('ef_km');
+ if(a&&a.value)EF.a=tsAt(RC.dk,a.value,null);if(nx)EF.next=nx.checked;if(b&&b.value)EF.b=tsAt(RC.dk,b.value,EF.a);
+ if(nm)EF.name=nm.value;if(tb)EF.tb=+tb.value;if(ta)EF.ta=+ta.value;if(km)EF.km=km.value===''?null:+km.value.replace(',','.');
+ ['sp','spn','spt','spc','ept'].forEach(k=>{const e=g('ef_'+k);if(e)EF.spv[k]=e.type==='checkbox'?e.checked:e.value})}
+function efKind(k){efSync();EF.k=k;if(k==='pause'||k==='trajet')EF.next=false;if(!EF.b||EF.b<=EF.a)EF.b=EF.a+30*60000;renderEF()}
+function efMins(id,v,label){const opts=[0,5,10,15,20,25,30,40,45,60,75,90,120];if(!opts.includes(v))opts.push(v);opts.sort((a,b)=>a-b);
+ return `<div class="frow" style="flex:1"><label>${label}</label><select class="f" id="${id}" onchange="EF['${id==='ef_tb'?'tbTouched':'taTouched'}']=true">${opts.map(o=>`<option value="${o}" ${o===v?'selected':''}>${o?o+' min':'aucun'}</option>`).join('')}</select></div>`}
+function spHtml(p,loc,kind,v){v=v||{};
+ if(loc&&loc.placeId){const pl=placeById(loc.placeId);if(!pl||pl.fixed)return '';
+  return `<div class="frow"><label>Type de ce lieu (${esc(pl.nom)})</label><select class="f" id="${p}_ept">${Object.entries(PT).map(([k,t])=>`<option value="${k}" ${(v.ept||pl.type)===k?'selected':''}>${t}</option>`).join('')}</select></div>`}
+ if(!loc||loc.lat==null)return '';
+ const defT=v.spt||(kind==='devis'?'prospect':kind==='travail'?'travail':kind==='equipe'?'autre':'client');
+ return `<label class="ckrow"><input type="checkbox" id="${p}_sp" ${v.sp?'checked':''} onchange="document.getElementById('${p}_spb').classList.toggle('hide',!this.checked)"><span>Enregistrer ce lieu pour la prochaine fois</span></label>
+ <div id="${p}_spb" class="${v.sp?'':'hide'}"><div class="frow"><label>Nom du lieu</label><input class="f" id="${p}_spn" value="${esc(v.spn||'')}" placeholder="Client Dupont"></div>
+ <div class="frow"><label>Type</label><select class="f" id="${p}_spt">${Object.entries(PT).map(([k,t])=>`<option value="${k}" ${defT===k?'selected':''}>${t}</option>`).join('')}</select></div>
+ <div class="frow"><label>Contact (facultatif)</label><input class="f" id="${p}_spc" value="${esc(v.spc||'')}"></div></div>`}
+function spApply(p,loc,kind,name){if(!loc)return loc;
+ const ept=document.getElementById(p+'_ept');if(ept&&loc.placeId){const pl=placeById(loc.placeId);if(pl&&!pl.fixed&&pl.type!==ept.value){pl.type=ept.value;if(ept.value==='client'&&pl.activite==='devis')pl.activite='presta';toast(pl.nom+' : type mis à jour')}return loc}
+ const ck=document.getElementById(p+'_sp');if(!ck||!ck.checked||loc.placeId)return loc;
+ const nom=((document.getElementById(p+'_spn')||{}).value||name||loc.adr||loc.commune||'').trim();if(!nom)return loc;
+ const type=document.getElementById(p+'_spt').value;
+ const pl={id:uid(),nom,type,typeLibre:'',fixed:false,lat:loc.lat,lon:loc.lon,adresse:loc.adr?(loc.adr+', '+((loc.cp||'')+' '+(loc.commune||'')).trim()):(loc.commune||''),commune:loc.commune||'',rayon:null,activite:kind==='trajet'||kind==='pause'?'presta':kind,contact:((document.getElementById(p+'_spc')||{}).value||'').trim(),tel:'',note:'',archive:false};
+ DB.places.push(pl);toast('Lieu « '+nom+' » enregistré');return locFromPlace(pl)}
+function renderEF(){const d=curD();const k=EF.k;const isAct=k!=='trajet'&&k!=='pause';
+ const prev=efPrevLoc(d,EF.a),next=efNextLoc(d,EF.next?Infinity:EF.b);
+ if(isAct&&EF.mode==='add'){if(!EF.tbTouched)EF.tb=estTraj(prev,EF.loc);if(!EF.taTouched)EF.ta=EF.next?0:estTraj(EF.loc,next)}
+ const wp=workPlaces();
+ let lieu='';
+ if(isAct){
+  lieu=`<div class="lbl">Lieu</div>${EF.loc?`<div class="locmain sel" style="cursor:default"><span>${esc(locName(EF.loc))}<small>${esc([EF.loc.adr,EF.loc.commune].filter(Boolean).join(', '))}</small></span>${ic('check',22)}</div>`:''}
+  <div class="chips" style="margin-bottom:8px">${wp.map(p=>`<button class="chip" onclick="efPlace('${p.id}')">${esc(p.nom)}</button>`).join('')}${prev?`<button class="chip" onclick="efPrevPick()">Même lieu qu'avant</button>`:''}</div>
+  ${awHtml('ef','Adresse, rue ou lieu enregistré')}
+  ${spHtml('ef',EF.loc,k,EF.spv)}`;
+  if(k!=='travail'){const sugg=suggestNames(k,EF.loc&&EF.loc.lat!=null?EF.loc:null,EF.a);
+   lieu+=`<div class="frow" style="margin-top:10px"><label>Nom (facultatif)</label><input class="f" id="ef_nm" list="ef_nml" value="${esc(EF.name)}" autocomplete="off"><datalist id="ef_nml">${sugg.slice(0,30).map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>`}
+ }
+ const fin=k==='pause'||k==='trajet'||!EF.next;
+ sheet(`<h3>${EF.mode==='add'?'Ajouter une activité':'Modifier'}</h3><div class="shsub">${longDate(RC.dk)}</div>
+ <div class="chips" style="margin:8px 0 4px">${EFK.map(([kk,l])=>`<button class="chip ${kk===k?'sel':''}" onclick="efKind('${kk}')">${l}</button>`).join('')}</div>
+ <div style="display:flex;gap:10px;margin-top:10px"><div class="frow" style="flex:1"><label>Début</label><input class="f" type="time" id="ef_a" value="${fmtT(EF.a)}"></div>
+ ${fin?`<div class="frow" style="flex:1"><label>Fin</label><input class="f" type="time" id="ef_b" value="${fmtT(EF.b&&EF.b>EF.a?EF.b:EF.a+30*60000)}"></div>`:''}</div>
+ ${isAct?`<label class="ckrow" style="margin-top:0"><input type="checkbox" id="ef_nx" ${EF.next?'checked':''} onchange="efSync();if(!EF.b||EF.b<=EF.a)EF.b=EF.a+60*60000;renderEF()"><span>Jusqu'à l'activité suivante</span></label>`:''}
+ ${lieu}
+ ${isAct?`<div style="display:flex;gap:10px;margin-top:6px">${efMins('ef_tb',EF.tb||0,'Trajet avant')}${EF.next?'':efMins('ef_ta',EF.ta||0,'Trajet après')}</div><div class="note" style="margin-top:-4px">Les trajets sont proposés selon la distance. Leurs km se calculent tout seuls.</div>`:''}
+ ${k==='trajet'?`<div class="frow"><label>Kilomètres (vide = calcul automatique)</label><input class="f" type="number" inputmode="decimal" id="ef_km" value="${EF.km!=null?EF.km:''}"></div><div class="note">Départ et arrivée sont repris des activités avant et après.</div>`:''}
+ <div class="tpe" id="ef_err"></div>
+ <button class="go" onclick="efSave()">Enregistrer</button>
+ ${EF.mode==='edit'?`<button class="go danger" onclick="closeSheet();swAct('${EF.ref.seg?'seg:'+EF.ref.seg:'pause:'+EF.ref.pause}','del')">Supprimer</button>`:''}
+ <button class="cancel" onclick="closeSheet()">Annuler</button>`);
+ awInit('ef',{places:true,pos:[EF.loc,prev,placeById('dom'),placeById('loc')].find(l=>l&&l.lat!=null)||null,onPick:x=>{efSync();EF.loc=awLoc(x);EF.spv={};renderEF()}});
+}
+function efPlace(id){efSync();EF.loc=locFromPlace(placeById(id));renderEF()}
+function efPrevPick(){efSync();EF.loc=clone(efPrevLoc(curD(),EF.a));renderEF()}
+function efSave(){efSync();const d=curD();const k=EF.k;const err=$('#ef_err');const isAct=k!=='trajet'&&k!=='pause';
+ const a=EF.a;let b=(k==='pause'||k==='trajet'||!EF.next)?EF.b:null;
+ if(b!=null&&b<=a){err.textContent='La fin doit être après le début';return}
+ if(b!=null&&d.t1==null&&b>Date.now()+60000){err.textContent='La fin ne peut pas être dans le futur';return}
+ if(isAct&&!EF.loc){err.textContent='Choisis un lieu';return}
+ let loc=isAct?spApply('ef',clone(EF.loc),k,EF.name.trim()):null;
+ const snap=JSON.stringify(d);
+ if(EF.mode==='edit'){if(EF.ref.seg){d.segs=d.segs.filter(s=>s.id!==EF.ref.seg)}else d.pauses.splice(EF.ref.pause,1)}
+ if(k==='pause'){d.pauses.push({t0:a,t1:b});if(a<d.t0)d.t0=a;if(d.t1!=null&&b>d.t1)d.t1=b}
+ else insertAct(d,{k,a,b,loc,name:isAct&&k!=='travail'?EF.name.trim():'',tb:isAct?EF.tb:0,ta:isAct&&!EF.next?EF.ta:0,km:k==='trajet'?EF.km:null});
+ if(!d.segs.length){DB.days[RC.dk]=JSON.parse(snap);toast('Impossible : la journée serait vide');return}
+ normDay(d);fixTrajets(d);
+ if(isAct&&k!=='travail'&&EF.name.trim())recordName(k,EF.name.trim(),loc,a);
+ save();closeSheet();toast(EF.mode==='add'?'Activité ajoutée':'Modifié');
+ if(EF.mode==='add')undoBar('Activité ajoutée',()=>{DB.days[RC.dk]=JSON.parse(snap);save();renderRecap()});
+ kmPending(d);processPending()}
+
+/* journée ajoutée après coup */
+function addDayFlow(){const y=new Date(Date.now()-864e5);FL={place:workPlaces()[0]?workPlaces()[0].id:null,loc:null};
+ sheet(`<h3>Ajouter une journée</h3><div class="shsub">Pour une journée oubliée. Tu ajouteras ensuite les activités une par une.</div>
+ <div class="frow"><label>Date</label><input class="f" type="date" id="ad_d" value="${dkey(y.getTime())}" max="${dkey(Date.now())}"></div>
+ <div style="display:flex;gap:10px"><div class="frow" style="flex:1"><label>Début</label><input class="f" type="time" id="ad_a" value="08:00"></div><div class="frow" style="flex:1"><label>Fin</label><input class="f" type="time" id="ad_b" value="17:00"></div></div>
+ <div class="lbl">Lieu de départ</div>${placeBtns(workPlaces(),FL.place,'adPick')}
+ <div class="tpe" id="ad_err"></div><button class="go" onclick="okAddDay()">Créer la journée</button><button class="cancel" onclick="closeSheet()">Annuler</button>`)}
+function adPick(id){FL.place=id;selBtn(id)}
+function okAddDay(){const k=$('#ad_d').value,va=$('#ad_a').value,vb=$('#ad_b').value;const err=$('#ad_err');
+ if(!k||!va||!vb){err.textContent='Renseigne la date et les heures';return}
+ if(k>dkey(Date.now())){err.textContent='Pas de journée dans le futur';return}
+ if(DB.days[k]){closeSheet();RC.view='day';RC.dk=k;renderRecap();toast('Cette journée existe déjà');return}
+ const t0=tsAt(k,va,null);let t1=tsAt(k,vb,t0);if(t1<=t0){err.textContent='La fin doit être après le début';return}
+ if(t1>Date.now()){err.textContent='La fin ne peut pas être dans le futur';return}
+ const p=placeById(FL.place);const loc=p?locFromPlace(p):{lat:null,lon:null,commune:'',placeId:null,pnom:''};
+ DB.days[k]={date:k,t0,t1,segs:[{id:uid(),k:'travail',t0,t1,loc}],pauses:[],added:true};save();closeSheet();
+ RC.view='day';RC.dk=k;go('recap');toast('Journée créée : ajoute les activités avec le bouton +')}
 
 /* corrections */
 function tsAt(dk,v,ref){const [h,m]=v.split(':').map(Number);const n=dateOf(dk);n.setHours(h,m,0,0);let t=n.getTime();if(ref!=null&&t<ref-12*3600e3)t+=864e5;return t}
 const curD=()=>DB.days[RC.dk];
-function editSeg(id){
- const d=curD();const i=d.segs.findIndex(s=>s.id===id);const s=d.segs[i];const first=i===0;
- let body=`<div class="frow"><label>Heure de début</label><input class="f" type="time" id="e_t0" value="${fmtT(s.t0)}" ${first?'disabled':''}>${first?'<div class="note">Liée au début de journée : modifie la ligne « Début de journée ».</div>':''}</div>`;
- if(s.k==='trajet'){
-  body+=`<div class="frow"><label>Trajet</label><div class="k" style="font-size:15px">${esc(segLabel(s))}</div></div>
-  <div class="frow"><label>Kilomètres ${s.ks==='man'?'(saisis à la main)':''}</label><input class="f" type="number" inputmode="decimal" id="e_km" value="${s.km!=null?Math.round(s.km*10)/10:''}" placeholder="km"></div>
-  <button class="go sec" style="margin-top:0" onclick="reKm('${id}')">Relancer le calcul automatique</button>`;
- }else{
-  body+=`<div class="frow"><label>Type</label><select class="f" id="e_k">${['travail','presta','devis','equipe'].map(k=>`<option value="${k}" ${s.k===k?'selected':''}>${KL[k]}</option>`).join('')}</select></div>
-  <div class="frow"><label>Commune</label><input class="f" id="e_c" value="${esc(s.loc&&s.loc.commune||'')}"></div>
-  <div class="frow"><label>Nom (facultatif)</label><input class="f" id="e_n" value="${esc(s.name||'')}"></div>`;
- }
- sheet(`<h3>${KL[s.k]}</h3>${body}<button class="go" onclick="saveSeg('${id}')">Enregistrer</button><button class="go danger" onclick="delSeg('${id}')">Supprimer cette ligne</button><button class="cancel" onclick="closeSheet()">Annuler</button>`);
-}
-function saveSeg(id){
- const d=curD();const i=d.segs.findIndex(s=>s.id===id);const s=d.segs[i];
- if(i>0){const v=$('#e_t0').value;if(v&&v!==fmtT(s.t0)){const t=tsAt(RC.dk,v,d.t0);const prev=d.segs[i-1];const lim=s.t1??(d.t1??Date.now());
-  if(t<=prev.t0||t>lim){toast('Heure hors limites : entre '+fmtT(prev.t0)+' et '+fmtT(lim));return}s.t0=t;prev.t1=t}}
- if(s.k==='trajet'){const v=$('#e_km').value.replace(',','.');if(v===''){}else if(s.km==null||Math.abs(+v-(s.km||0))>0.05){s.km=+v;s.ks='man'}}
- else{s.k=$('#e_k').value;const c=$('#e_c').value.trim();s.loc=s.loc||{lat:null,lon:null,placeId:null,pnom:''};if(c!==(s.loc.commune||'')){s.loc.commune=c}
-  const n=$('#e_n').value.trim();if(n!==(s.name||'')){s.name=n;if(n)recordName(s.k,n,s.loc,s.t0)}}
- save();closeSheet();toast('Modifié')}
-function reKm(id){const s=curD().segs.find(x=>x.id===id);s.ks='pend';s.km=null;save();closeSheet();computeKm(s).then(()=>{save();refresh();toast(s.ks==='ok'?'Distance calculée : '+fmtKm(s.km)+' km':s.ks==='wait'?'Pas de réseau : calcul en attente':'Calcul impossible')})}
-function delSeg(id){const d=curD();if(d.segs.length<=1){toast('Supprime plutôt la journée entière');return}
- const i=d.segs.findIndex(s=>s.id===id);const s=d.segs[i];
- sheet(`<h3>Supprimer ?</h3><div class="shsub">${KL[s.k]} de ${fmtT(s.t0)}. ${i===0?'La ligne suivante commencera plus tôt.':'La ligne précédente sera prolongée.'}</div><button class="go" style="background:var(--err)" onclick="doDelSeg('${id}')">Supprimer</button><button class="cancel" onclick="closeSheet()">Annuler</button>`)}
-function doDelSeg(id){const d=curD();const i=d.segs.findIndex(s=>s.id===id);const s=d.segs[i];
- if(i===0)d.segs[1].t0=s.t0;else d.segs[i-1].t1=s.t1;
- d.segs.splice(i,1);save();closeSheet();toast('Ligne supprimée')}
-function editPause(i){const p=curD().pauses[i];
- sheet(`<h3>Pause</h3><div class="frow"><label>Début</label><input class="f" type="time" id="e_p0" value="${fmtT(p.t0)}"></div><div class="frow"><label>Fin</label><input class="f" type="time" id="e_p1" value="${p.t1!=null?fmtT(p.t1):''}" ${p.t1==null?'disabled':''}></div><button class="go" onclick="savePause(${i})">Enregistrer</button><button class="go danger" onclick="delPause(${i})">Supprimer la pause</button><button class="cancel" onclick="closeSheet()">Annuler</button>`)}
-function savePause(i){const d=curD();const p=d.pauses[i];const t0=tsAt(RC.dk,$('#e_p0').value,d.t0);let t1=p.t1;if(p.t1!=null)t1=tsAt(RC.dk,$('#e_p1').value,d.t0);
- const end=d.t1??Date.now();if(t0<d.t0||(t1!=null&&(t1<t0||t1>end))){toast('Heures hors de la journée');return}p.t0=t0;p.t1=t1;save();closeSheet();toast('Modifié')}
-function delPause(i){curD().pauses.splice(i,1);save();closeSheet();toast('Pause supprimée')}
 function editDayEdge(w){const d=curD();const t=w==='start'?d.t0:d.t1;
- sheet(`<h3>${w==='start'?'Début':'Fin'} de journée</h3><div class="frow"><label>Heure</label><input class="f" type="time" id="e_de" value="${fmtT(t)}"></div><button class="go" onclick="saveEdge('${w}')">Enregistrer</button><button class="cancel" onclick="closeSheet()">Annuler</button>`)}
+ sheet(`<h3>${w==='start'?'Début':'Fin'} de journée</h3><div class="frow"><label>Heure</label><input class="f" type="time" id="e_de" value="${fmtT(t)}"></div><div class="note">${w==='start'?'La première activité commencera à cette heure.':'La dernière activité se terminera à cette heure.'}</div><button class="go" onclick="saveEdge('${w}')">Enregistrer</button><button class="cancel" onclick="closeSheet()">Annuler</button>`)}
 function saveEdge(w){const d=curD();const v=$('#e_de').value;if(!v||v===fmtT(w==='start'?d.t0:d.t1)){closeSheet();return}
- if(w==='start'){const t=tsAt(RC.dk,v,null);const s0=d.segs[0];const lim=s0.t1??(d.t1??Date.now());if(t>lim){toast('Doit être avant '+fmtT(lim));return}
+ if(w==='start'){const t=tsAt(RC.dk,v,null);const s0=d.segs[0];const lim=segEndAbs(d,s0);if(t>=lim){toast('Doit être avant '+fmtT(lim));return}
   if(d.pauses.some(p=>p.t0<t)){toast('Une pause commence avant cette heure');return}d.t0=t;s0.t0=t}
- else{const t=tsAt(RC.dk,v,d.t0);const sl=d.segs[d.segs.length-1];if(t<sl.t0){toast('Doit être après '+fmtT(sl.t0));return}
+ else{const t=tsAt(RC.dk,v,d.t0);const sl=d.segs[d.segs.length-1];if(t<=sl.t0){toast('Doit être après '+fmtT(sl.t0));return}
   if(d.pauses.some(p=>(p.t1??p.t0)>t)){toast('Une pause se termine après cette heure');return}d.t1=t;sl.t1=t}
  save();closeSheet();toast('Modifié')}
 function delDay(){sheet(`<h3>Supprimer la journée ?</h3><div class="shsub">${longDate(RC.dk)} : tous ses pointages seront effacés.</div><button class="go" style="background:var(--err)" onclick="doDelDay()">Supprimer</button><button class="cancel" onclick="closeSheet()">Annuler</button>`)}
-function doDelDay(){delete DB.days[RC.dk];if(DB.openDay===RC.dk)DB.openDay=null;save();RC.view='month';RC.edit=false;closeSheet();toast('Journée supprimée')}
+function doDelDay(){const snap=DB.days[RC.dk],k=RC.dk,wasOpen=DB.openDay===k;delete DB.days[k];if(wasOpen)DB.openDay=null;save();RC.view='month';closeSheet();undoBar('Journée supprimée',()=>{DB.days[k]=snap;if(wasOpen)DB.openDay=k;save();RC.view='day';RC.dk=k;renderRecap()})}
 
 /* export PDF */
 function exportPDF(ym){
@@ -750,14 +939,14 @@ function editPlace(id){
  const p=id?placeById(id):{id:null,nom:'',type:'client',typeLibre:'',fixed:false,lat:null,lon:null,adresse:'',commune:'',rayon:null,activite:'presta',contact:'',tel:'',note:'',archive:false};
  PE=JSON.parse(JSON.stringify(p));PE._ret=PE._ret||null;renderPE();
 }
-function renderPE(){const p=PE;const used=p.id&&Object.values(DB.days).some(d=>d.segs.some(s=>[s.loc,s.from,s.to].some(l=>l&&l.placeId===p.id)));
+function renderPE(){const p=PE;awInit('pe',{places:false,onPick:x=>{peSync();PE.lat=x.lat;PE.lon=x.lon;PE.adresse=x.label;PE.commune=x.city||'';renderPE()}});const used=p.id&&Object.values(DB.days).some(d=>d.segs.some(s=>[s.loc,s.from,s.to].some(l=>l&&l.placeId===p.id)));
  sheet(`<h3>${p.id?esc(p.nom||'Lieu'):'Nouveau lieu'}</h3>
  <div class="frow"><label>Nom</label><input class="f" id="pe_nom" value="${esc(p.nom)}" ${p.fixed?'disabled':''} placeholder="Client Dupont"></div>
  ${p.fixed?'':`<div class="frow"><label>Type</label><select class="f" id="pe_type" onchange="PE.type=this.value;peSync();renderPE()">${Object.entries(PT).map(([k,v])=>`<option value="${k}" ${p.type===k?'selected':''}>${v}</option>`).join('')}</select></div>
  ${p.type==='autre'?`<div class="frow"><label>Intitulé du type</label><input class="f" id="pe_tl" value="${esc(p.typeLibre)}" placeholder="Fournisseur"></div>`:''}`}
  <div class="frow"><label>Position</label><div class="k" style="font-size:15px">${p.lat!=null?esc(p.adresse||p.commune||'Position enregistrée'):'<span style="color:var(--err)">Non définie</span>'}</div>
  <button class="go sec" style="margin-top:8px" onclick="peGps()">Utiliser ma position actuelle</button>
- <div style="display:flex;gap:8px;margin-top:8px"><input class="f" id="pe_q" placeholder="Chercher une adresse"><button class="chip" onclick="peSearch()">Chercher</button></div><div id="pe_res"></div></div>
+ <div style="margin-top:8px">${awHtml('pe','Chercher une adresse ou une rue')}</div></div>
  <div class="frow"><label>Rayon de détection</label><select class="f" id="pe_ray">${[['','Par défaut ('+DB.settings.rayon+' m)'],[100,'100 m'],[200,'200 m'],[300,'300 m'],[500,'500 m'],[1000,'1 km']].map(([v,l])=>`<option value="${v}" ${String(p.rayon??'')===String(v)?'selected':''}>${l}</option>`).join('')}</select></div>
  ${p.fixed?'':`<div class="frow"><label>Activité par défaut à l'arrivée</label><select class="f" id="pe_act">${['presta','devis','equipe','travail'].map(k=>`<option value="${k}" ${p.activite===k?'selected':''}>${KL[k]}</option>`).join('')}</select></div>`}
  <div class="frow"><label>Contact (facultatif)</label><input class="f" id="pe_ct" value="${esc(p.contact)}"></div>
@@ -773,7 +962,7 @@ function peSync(){const g=i=>{const e=document.getElementById(i);return e?e.valu
  if(g('pe_nom')!=null&&!P2.fixed)P2.nom=g('pe_nom');if(g('pe_tl')!=null)P2.typeLibre=g('pe_tl');const r=g('pe_ray');if(r!=null)P2.rayon=r===''?null:+r;
  if(g('pe_act')!=null)P2.activite=g('pe_act');P2.contact=g('pe_ct')??P2.contact;P2.tel=g('pe_tel')??P2.tel;P2.note=g('pe_note')??P2.note}
 async function peGps(){peSync();toast('Recherche de la position…');const pos=await getPos();if(!pos){toast('Position indisponible. Autorise la localisation.');return}
- PE.lat=pos.lat;PE.lon=pos.lon;PE.adresse='';PE.commune=localCommune(pos.lat,pos.lon)||'';try{const c=await communeAt(pos.lat,pos.lon);if(c)PE.commune=c}catch(e){}PE.adresse=PE.commune?'Position GPS, '+PE.commune:'Position GPS';renderPE()}
+ PE.lat=pos.lat;PE.lon=pos.lon;PE.adresse='';PE.commune=localCommune(pos.lat,pos.lon)||'';try{const c=await communeAt(pos.lat,pos.lon);if(c)PE.commune=c}catch(e){}await loadRues();const ns=nearestStreet(pos.lat,pos.lon);PE.adresse=ns?ns.street+', '+ns.cp+' '+(PE.commune||ns.city):(PE.commune?'Position GPS, '+PE.commune:'Position GPS');renderPE()}
 async function peSearch(){peSync();const q=$('#pe_q').value.trim();if(q.length<3)return;const b=$('#pe_res');b.innerHTML='<div class="note">Recherche…</div>';
  try{const r=await searchAddr(q);PE._res=r;b.innerHTML=r.length?r.map((x,i)=>`<button class="addr" onclick="pePick(${i})">${esc(x.label)}</button>`).join(''):'<div class="note">Aucune adresse trouvée</div>'}catch(e){b.innerHTML='<div class="note">Pas de réseau : utilise plutôt ta position actuelle sur place.</div>'}}
 function pePick(i){const x=PE._res[i];PE.lat=x.lat;PE.lon=x.lon;PE.adresse=x.label;PE.commune=x.city;renderPE()}
@@ -882,7 +1071,7 @@ const fbShort=(s,n)=>{s=fbTx(s);n=n||60;return s.length>n?s.slice(0,n-1)+'…':s
 function fbContext(el){const parts=[];
  if(el&&el.closest('.tabs'))return ['Barre d\'onglets'];
  parts.push({home:'Accueil',recap:'Récap',reglages:'Réglages'}[PAGE]);
- if(PAGE==='recap'){if(RC.view==='months')parts.push('Liste des mois');if(RC.view==='month')parts.push(monthName(RC.ym));if(RC.view==='day'){parts.push(monthName(RC.dk.slice(0,7)));parts.push(longDate(RC.dk)+(RC.edit?' (mode correction)':''))}}
+ if(PAGE==='recap'){if(RC.view==='months')parts.push('Liste des mois');if(RC.view==='month')parts.push(monthName(RC.ym));if(RC.view==='day'){parts.push(monthName(RC.dk.slice(0,7)));parts.push(longDate(RC.dk))}}
  if(PAGE==='reglages'&&RG.view==='versions')parts.push('Versions et mises à jour');
  if((!el||el.closest('#ov'))&&sheetOpen()){const h=document.querySelector('#ov .sh h3');parts.push('Fenêtre « '+fbShort(h?h.textContent:'',40)+' »')}
  return parts}
@@ -933,7 +1122,7 @@ function fbList(){const l=DB.comments.slice().reverse();
 function fbResend(id){const c=DB.comments.find(x=>x.id===id);if(!c)return;if(!DB.settings.devTel){toast('Renseigne d\'abord le numéro du développeur dans les Réglages');return}fbSms(c.body)}
 
 /* ---------- navigation ---------- */
-function go(p){if(p==='reglages'&&PAGE!=='reglages')RG.view='main';PAGE=p;document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id===p));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.p===p));
+function go(p){const ub=$('#undo');if(ub)ub.remove();if(p==='reglages'&&PAGE!=='reglages')RG.view='main';PAGE=p;document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id===p));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.p===p));
  if(p==='recap'&&RC.view==='day'&&!DB.days[RC.dk])RC.view='months';refresh()}
 function refresh(){if(PAGE==='home')renderHome();else if(PAGE==='recap')renderRecap();else if(PAGE==='reglages')renderReg()}
 
@@ -950,7 +1139,7 @@ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catc
 if(!DB.settings.setupDone){DB.settings.seenVersion=VERSION;save();setTimeout(flowWelcome,300)}
 else if(DB.settings.seenVersion!==VERSION){DB.settings.seenVersion=VERSION;DB.settings.updBanner=VERSION;save();renderHome()}
 fbUi();
-loadCommunes();
+loadRues().then(()=>loadCommunes());
 processPending();
 if('serviceWorker' in navigator){
  navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(r=>{

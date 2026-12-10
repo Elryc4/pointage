@@ -1,10 +1,11 @@
 {
- "version": "1.2.0",
- "date": "25/11/2026",
+ "version": "1.3.0",
+ "date": "10/12/2026",
  "notes": [
-  "Bulle de commentaires en bas à gauche : montre l'endroit précis de l'appli et envoie ton commentaire au développeur par Messages",
-  "Capture d'écran guidée avec l'endroit entouré et numéroté",
-  "Liste « Mes commentaires » dans les Réglages",
-  "Annonce des mises à jour en petit bandeau, sans bloquer l'écran"
+  "Toutes les rues du 76 et du 27 dans l'appli : adresse complète proposée au fil de la frappe, même sans réseau",
+  "Ajouter une journée oubliée, et ajouter une activité, une pause ou un trajet dans n'importe quelle journée",
+  "Modifier une ligne en la touchant ou en la glissant vers la droite, la supprimer en la glissant vers la gauche, avec Annuler",
+  "Créer un lieu ou changer son type pendant la saisie, sans passer par les Réglages",
+  "Trajets proposés automatiquement entre deux lieux, avec leurs km"
  ]
 }
